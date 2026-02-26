@@ -19,8 +19,6 @@ Happy hacking!
 
 ## Tiny feature set
 
-The feature set of tinyrwm implementations is:
-
 Keyboard bindings:
 
 - `Super+Enter`: spawn the [foot](https://codeberg.org/dnkl/foot) terminal
