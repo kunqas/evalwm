@@ -12,8 +12,8 @@ All tinyrwm implementations should:
 
 - Implement the same tiny feature set
 - Be written in the style most idiomatic to their language
-- Use the standard build/packaging approach for the given langague ecosystem
-- Be released under the Zero-Clause BSD licence
+- Use the standard build/packaging approach for the given language ecosystem
+- Be released under the Zero-Clause BSD license
 
 Happy hacking!
 
