@@ -11,9 +11,10 @@
   @{"river_window_manager_v1" 2
     "river_xkb_bindings_v1" 1})
 
-(def wm @{:config @{:xkb-bindings @[]
-                    :pointer-bindings @[]}
-          :outputs @[]
+(def config @{:xkb-bindings @[]
+              :pointer-bindings @[]})
+
+(def wm @{:outputs @[]
           :seats @[]
           # Windows are kept in rendering order.
           # The last window in the array is rendered on top.
@@ -82,8 +83,7 @@
     (unless (= (seat :focused) window)
       (:focus-window (seat :obj) (window :obj))
       (put seat :focused window)
-      (if-let [i (find-index |(= $ window) (wm :windows))]
-        (array/remove (wm :windows) i))
+      (array/remove (wm :windows) (index-of window (wm :windows)))
       (array/push (wm :windows) window)
       (:place-top (window :node))))
   (defn clear-focus []
