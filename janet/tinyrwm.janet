@@ -110,6 +110,7 @@
 (defn seat/pointer-resize [seat window edges]
   (unless (seat :op)
     (seat/focus seat window)
+    (:inform-resize-start (window :obj))
     (:op-start-pointer (seat :obj))
     (put seat :op @{:type :resize
                     :window window
@@ -173,20 +174,24 @@
     (action seat))
 
   (when-let [op (seat :op)]
-    (when (= :resize (op :type))
-      (def w (max 1 (cond
-                      ((op :edges) :left) (- (op :start-w) (op :dx))
-                      ((op :edges) :right) (+ (op :start-w) (op :dx))
-                      (op :start-w))))
-      (def h (max 1 (cond
-                      ((op :edges) :top) (- (op :start-h) (op :dy))
-                      ((op :edges) :bottom) (+ (op :start-h) (op :dy))
-                      (op :start-h))))
-      (:propose-dimensions ((op :window) :obj) w h)))
+    (cond
+      (seat :op-release)
+      (do
+        (when (= :resize (op :type))
+          (:inform-resize-end ((op :window) :obj)))
+        (:op-end (seat :obj))
+        (put seat :op nil))
 
-  (when (and (seat :op-release) (seat :op))
-    (:op-end (seat :obj))
-    (put seat :op nil)))
+      (= :resize (op :type))
+      (let [w (max 1 (cond
+                       ((op :edges) :left) (- (op :start-w) (op :dx))
+                       ((op :edges) :right) (+ (op :start-w) (op :dx))
+                       (op :start-w)))
+            h (max 1 (cond
+                       ((op :edges) :top) (- (op :start-h) (op :dy))
+                       ((op :edges) :bottom) (+ (op :start-h) (op :dy))
+                       (op :start-h)))]
+        (:propose-dimensions ((op :window) :obj) w h)))))
 
 (defn seat/manage-finish [seat]
   (put seat :new nil)
@@ -286,7 +291,7 @@
 (defn action/pointer-resize []
   (fn [seat]
     (when-let [window (seat :pointer-target)]
-      (seat/pointer-resize seat window {:bottom true :left true}))))
+      (seat/pointer-resize seat window {:bottom true :right true}))))
 
 (array/push
   (config :xkb-bindings)
