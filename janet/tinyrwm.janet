@@ -1,5 +1,4 @@
 (import wayland)
-(import spork/netrepl)
 (import xkbcommon)
 
 (def interfaces
@@ -65,7 +64,8 @@
     (match event
       [:pressed] (put seat :pending-action action)))
   (:set-handler (binding :obj) handle-event)
-  (:enable (binding :obj)))
+  (:enable (binding :obj))
+  (array/push (seat :pointer-bindings) binding))
 
 (defn xkb-binding/create [seat keysym mods action]
   (def binding @{:obj (:get-xkb-binding (globals "river_xkb_bindings_v1")
@@ -74,7 +74,8 @@
     (match event
       [:pressed] (put seat :pending-action action)))
   (:set-handler (binding :obj) handle-event)
-  (:enable (binding :obj)))
+  (:enable (binding :obj))
+  (array/push (seat :xkb-bindings) binding))
 
 (defn seat/focus [seat window]
   (defn focus-window [window]
@@ -138,11 +139,14 @@
   (put window :pointer-move-requested nil)
   (put window :pointer-resize-requested nil))
 
-(defn window/render [window])
-
 (defn seat/manage-start [seat]
   (if (seat :removed)
-    (:destroy (seat :obj))
+    (do
+      (each binding (seat :xkb-bindings)
+        (:destroy (binding :obj)))
+      (each binding (seat :pointer-bindings)
+        (:destroy (binding :obj)))
+      (:destroy (seat :obj)))
     seat))
 
 (defn seat/manage [seat]
@@ -210,7 +214,9 @@
 
 (defn seat/create [obj]
   (def seat @{:obj obj
-              :new true})
+              :new true
+              :xkb-bindings @[]
+              :pointer-bindings @[]})
   (defn seat/handle-event [event]
     (match event
       [:removed] (put seat :removed true)
@@ -237,7 +243,6 @@
   (:manage-finish (globals "river_window_manager_v1")))
 
 (defn wm/render []
-  (map window/render (wm :windows))
   (map seat/render (wm :seats))
   (:render-finish (globals "river_window_manager_v1")))
 
