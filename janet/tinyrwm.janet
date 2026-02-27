@@ -4,27 +4,26 @@
 
 (def interfaces
   (wayland/scan
-    :system-protocols ["stable/viewporter/viewporter.xml"
-                       "staging/single-pixel-buffer/single-pixel-buffer-v1.xml"]
     :custom-protocols ["protocol/river-window-management-v1.xml"
                        "protocol/river-xkb-bindings-v1.xml"]))
 
-(def config
-  @{:xkb-bindings @[]
-    :pointer-bindings @[]})
+(def globals @{})
+(def required-globals
+  @{"river_window_manager_v1" 2
+    "river_xkb_bindings_v1" 1})
 
-(def wm @{:config config
+(def wm @{:config @{:xkb-bindings @[]
+                    :pointer-bindings @[]}
           :outputs @[]
           :seats @[]
           # Windows are kept in rendering order.
           # The last window in the array is rendered on top.
           :windows @[]})
 
-(def required-globals
-  @{"river_window_manager_v1" 2
-    "river_xkb_bindings_v1" 1})
-
-(def globals @{})
+(defn output/manage-start [output]
+  (if (output :removed)
+    (:destroy (output :obj))
+    output))
 
 (defn output/create [obj]
   (def output @{:obj obj})
@@ -60,8 +59,7 @@
 (defn pointer-binding/create [seat button mods action]
   # From /usr/include/linux/input-event-codes.h
   (def button-code {:left 0x110
-                    :right 0x111
-                    :middle 0x112})
+                    :right 0x111})
   (def binding @{:obj (:get-pointer-binding (seat :obj) (button-code button) mods)})
   (defn handle-event [event]
     (match event
@@ -226,7 +224,7 @@
   seat)
 
 (defn wm/manage []
-  (update wm :outputs (fn [outputs] (keep |(unless ($ :removed) $) outputs)))
+  (update wm :outputs |(keep output/manage-start $))
   (update wm :windows |(keep window/manage-start $))
   (update wm :seats |(keep seat/manage-start $))
 
