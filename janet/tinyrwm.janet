@@ -172,10 +172,16 @@
 
   (when-let [op (seat :op)]
     (when (= :resize (op :type))
-      # Resize from bottom right corner
-      (:propose-dimensions ((op :window) :obj)
-                           (max 1 (+ (op :start-w) (op :dx)))
-                           (max 1 (+ (op :start-h) (op :dy))))))
+      (def w (max 1 (cond
+                      ((op :edges) :left) (- (op :start-w) (op :dx))
+                      ((op :edges) :right) (+ (op :start-w) (op :dx))
+                      (op :start-w))))
+      (def h (max 1 (cond
+                      ((op :edges) :top) (- (op :start-h) (op :dy))
+                      ((op :edges) :bottom) (+ (op :start-h) (op :dy))
+                      (op :start-h))))
+      (:propose-dimensions ((op :window) :obj) w h)))
+
   (when (and (seat :op-release) (seat :op))
     (:op-end (seat :obj))
     (put seat :op nil)))
@@ -187,11 +193,22 @@
   (put seat :op-release nil))
 
 (defn seat/render [seat]
-  (when-let [op (seat :op)]
-    (when (= :move (op :type))
-      (window/set-position (op :window)
-                           (+ (op :start-x) (op :dx))
-                           (+ (op :start-y) (op :dy))))))
+  (when-let [op (seat :op)
+             window (op :window)]
+    (case (op :type)
+      :move (window/set-position
+              window
+              (+ (op :start-x) (op :dx))
+              (+ (op :start-y) (op :dy)))
+      :resize (window/set-position
+                window
+                (if ((op :edges) :left)
+                  (+ (op :start-x) (- (op :start-w) (window :w)))
+                  (op :start-x))
+                (if ((op :edges) :top)
+                  (+ (op :start-y) (- (op :start-h) (window :h)))
+                  (op :start-y))))))
+
 
 (defn seat/create [obj]
   (def seat @{:obj obj
@@ -236,7 +253,7 @@
     [:render-start] (wm/render)
     [:output obj] (array/push (wm :outputs) (output/create obj))
     [:seat obj] (array/push (wm :seats) (seat/create obj))
-    [:window obj] (array/insert (wm :windows) 0 (window/create obj))))
+    [:window obj] (array/push (wm :windows) (window/create obj))))
 
 (defn action/spawn [command]
   (fn [seat]
