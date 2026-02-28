@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: © 2026 Isaac Freund
+# SPDX-License-Identifier: 0BSD
+
+submitter:
+  git.sr.ht:
+    enabled: false
+
+image: archlinux
+packages:
+  - reuse
+sources:
+  - https://codeberg.org/river/tinyrwm
+tasks:
+  - reuse: |
+      cd tinyrwm
+      reuse lint
