@@ -263,40 +263,35 @@
     [:seat obj] (array/push (wm :seats) (seat/create obj))
     [:window obj] (array/push (wm :windows) (window/create obj))))
 
-(defn action/spawn [command]
-  (fn [seat]
-    (ev/spawn
-      (os/proc-wait (os/spawn command :p)))))
+(defn action/spawn-foot [seat]
+  (ev/spawn
+    (os/proc-wait (os/spawn ["foot"] :p))))
 
-(defn action/close []
-  (fn [seat]
-    (when-let [window (seat :focused)]
-      (:close (window :obj)))))
+(defn action/close [seat]
+  (when-let [window (seat :focused)]
+    (:close (window :obj))))
 
-(defn action/focus []
-  (fn [seat]
-    (seat/focus seat (first (wm :windows)))))
+(defn action/focus [seat]
+  (seat/focus seat (first (wm :windows))))
 
-(defn action/pointer-move []
-  (fn [seat]
-    (when-let [window (seat :pointer-target)]
-      (seat/pointer-move seat window))))
+(defn action/pointer-move [seat]
+  (when-let [window (seat :pointer-target)]
+    (seat/pointer-move seat window)))
 
-(defn action/pointer-resize []
-  (fn [seat]
-    (when-let [window (seat :pointer-target)]
-      (seat/pointer-resize seat window {:bottom true :right true}))))
+(defn action/pointer-resize [seat]
+  (when-let [window (seat :pointer-target)]
+    (seat/pointer-resize seat window {:bottom true :right true})))
 
 (array/push
   (config :xkb-bindings)
-  [:space {:mod4 true} (action/spawn ["foot"])]
-  [:q {:mod4 true} (action/close)]
-  [:n {:mod4 true} (action/focus)])
+  [:space {:mod4 true} action/spawn-foot]
+  [:q {:mod4 true} action/close]
+  [:n {:mod4 true} action/focus])
 
 (array/push
   (config :pointer-bindings)
-  [:left {:mod4 :true} (action/pointer-move)]
-  [:right {:mod4 :true} (action/pointer-resize)])
+  [:left {:mod4 :true} action/pointer-move]
+  [:right {:mod4 :true} action/pointer-resize])
 
 (defn main [& args]
   (def display (wayland/connect interfaces))
