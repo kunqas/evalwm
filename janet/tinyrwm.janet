@@ -162,9 +162,6 @@
   (when-let [window (seat :focused)]
     (when (window :closed)
       (put seat :focused nil)))
-  (when-let [op (seat :op)]
-    (when ((op :window) :closed)
-      (put seat :op nil)))
 
   (seat/focus seat nil)
   (each window (wm :windows)
@@ -176,12 +173,18 @@
   (when-let [action (seat :pending-action)]
     (action seat))
 
-  (when-let [op (seat :op)]
+  (when-let [op (seat :op)
+             window (op :window)]
     (cond
+      (window :closed)
+      (do
+        (:op-end (seat :obj))
+        (put seat :op nil))
+
       (seat :op-release)
       (do
         (when (= :resize (op :type))
-          (:inform-resize-end ((op :window) :obj)))
+          (:inform-resize-end (window :obj)))
         (:op-end (seat :obj))
         (put seat :op nil))
 
@@ -194,7 +197,7 @@
                        ((op :edges) :top) (- (op :start-h) (op :dy))
                        ((op :edges) :bottom) (+ (op :start-h) (op :dy))
                        (op :start-h)))]
-        (:propose-dimensions ((op :window) :obj) w h)))))
+        (:propose-dimensions (window :obj) w h)))))
 
 (defn seat/manage-finish [seat]
   (put seat :new nil)
