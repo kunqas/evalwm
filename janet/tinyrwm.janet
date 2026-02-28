@@ -273,15 +273,9 @@
     (when-let [window (seat :focused)]
       (:close (window :obj)))))
 
-(defn action/focus [dir]
+(defn action/focus []
   (fn [seat]
-    (when-let [window (seat :focused)
-               windows (wm :windows)
-               i (assert (index-of window windows))]
-      (seat/focus seat (case dir
-                         :next (get windows (+ i 1) (first windows))
-                         :prev (get windows (- i 1) (last windows))
-                         (error "invalid dir"))))))
+    (seat/focus seat (first (wm :windows)))))
 
 (defn action/pointer-move []
   (fn [seat]
@@ -297,8 +291,7 @@
   (config :xkb-bindings)
   [:space {:mod4 true} (action/spawn ["foot"])]
   [:q {:mod4 true} (action/close)]
-  [:Left {:mod4 true} (action/focus :prev)]
-  [:Right {:mod4 true} (action/focus :next)])
+  [:n {:mod4 true} (action/focus)])
 
 (array/push
   (config :pointer-bindings)

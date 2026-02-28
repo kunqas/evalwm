@@ -21,11 +21,11 @@ Happy hacking!
 
 Keyboard bindings:
 
-- `Super+Enter`: spawn the [foot](https://codeberg.org/dnkl/foot) terminal
-- `Super+q`: Kill the focused window
-- `Super+Left`/`Super+Right`: cycle focus between windows
+- `Super`+`Enter`: spawn the [foot](https://codeberg.org/dnkl/foot) terminal
+- `Super`+`q`: Close the focused window
+- `Super`+`n`: Cycle keyboard focus through windows
 
 Pointer bindings:
 
-- `Super+Left Click`: Interactive move
-- `Super+Right Click`: Interactive resize
+- `Super`+`Left Click`: Interactive move
+- `Super`+`Right Click`: Interactive resize
