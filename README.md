@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Isaac Freund
+SPDX-License-Identifier: 0BSD
+-->
+
 # tinyrwm
 
 A tiny [river](https://codeberg.org/river/river/) window manager, implemented in

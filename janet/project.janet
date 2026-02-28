@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: © 2026 Isaac Freund
+# SPDX-License-Identifier: 0BSD
+
 (declare-project
   :name "tinyrwm"
   :description "Tiny river window manager"

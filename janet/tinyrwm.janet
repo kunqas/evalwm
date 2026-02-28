@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: © 2026 Isaac Freund
+# SPDX-License-Identifier: 0BSD
+
 (import wayland)
 (import xkbcommon)
 
