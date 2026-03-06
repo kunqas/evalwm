@@ -23,7 +23,7 @@
           # The last window in the array is rendered on top.
           :windows @[]})
 
-(defn output/manage-start [output]
+(defn output/maybe-destroy [output]
   (if (output :removed)
     (:destroy (output :obj))
     output))
@@ -89,17 +89,15 @@
       (array/remove (wm :windows) (index-of window (wm :windows)))
       (array/push (wm :windows) window)
       (:place-top (window :node))))
-  (defn clear-focus []
-    (when (seat :focused)
-      (:clear-focus (seat :obj))
-      (put seat :focused nil)))
   (cond
     # If there is an explict target window, focus it.
     window (focus-window window)
     # If there is no explict target, focus the window on top if any.
     (def window (last (wm :windows))) (focus-window window)
     # Otherwise clear focus
-    (clear-focus)))
+    (when (seat :focused)
+      (:clear-focus (seat :obj))
+      (put seat :focused nil))))
 
 (defn seat/pointer-move [seat window]
   (unless (seat :op)
@@ -122,7 +120,7 @@
                     :start-w (window :w) :start-h (window :h)
                     :dx 0 :dy 0})))
 
-(defn window/manage-start [window]
+(defn window/maybe-destroy [window]
   (if (window :closed)
     (do
       (:destroy (window :obj))
@@ -143,7 +141,7 @@
   (put window :pointer-move-requested nil)
   (put window :pointer-resize-requested nil))
 
-(defn seat/manage-start [seat]
+(defn seat/maybe-destroy [seat]
   (if (seat :removed)
     (do
       (each binding (seat :xkb-bindings)
@@ -159,16 +157,13 @@
       (xkb-binding/create seat ;binding))
     (each binding (config :pointer-bindings)
       (pointer-binding/create seat ;binding)))
+
   (when-let [window (seat :focused)]
     (when (window :closed)
       (put seat :focused nil)))
 
-  (seat/focus seat nil)
-  (each window (wm :windows)
-    (when (window :new)
-      (seat/focus seat window)))
-  (when-let [window (seat :window-interaction)]
-    (seat/focus seat window))
+  (seat/focus seat (or (seat :window-interaction)
+                       (find |($ :new) (wm :windows))))
 
   (when-let [action (seat :pending-action)]
     (action seat))
@@ -241,9 +236,9 @@
   seat)
 
 (defn wm/manage []
-  (update wm :outputs |(keep output/manage-start $))
-  (update wm :windows |(keep window/manage-start $))
-  (update wm :seats |(keep seat/manage-start $))
+  (update wm :outputs |(keep output/maybe-destroy $))
+  (update wm :windows |(keep window/maybe-destroy $))
+  (update wm :seats |(keep seat/maybe-destroy $))
 
   (map window/manage (wm :windows))
   (map seat/manage (wm :seats))
