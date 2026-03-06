@@ -7,10 +7,23 @@ submitter:
 
 image: alpine/edge
 packages:
+  - go
+  - libxkbcommon-dev
+  - meson
+  - ninja
+  - pkgconf
   - reuse
+  - wayland-dev
 sources:
   - https://codeberg.org/river/tinyrwm
 tasks:
   - reuse: |
       cd tinyrwm
       reuse lint
+  - c: |
+      cd tinyrwm/c
+      meson setup build
+      ninja -C build
+  - go: |
+      cd tinyrwm/go
+      go build
