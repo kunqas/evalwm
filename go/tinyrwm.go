@@ -94,23 +94,20 @@ func (w *Window) MaybeDestroy() bool {
 
 func (w *Window) Manage() {
 	if w.New {
+		w.New = false
 		w.SetPosition(0, 0)
 		w.ID.ProposeDimensions(0, 0)
 	}
 
 	if w.PointerMoveRequested != nil {
 		w.PointerMoveRequested.PointerMove(w)
+		w.PointerMoveRequested = nil
 	}
 
 	if w.PointerResizeRequested != nil {
 		w.PointerResizeRequested.PointerResize(w, w.PointerResizeRequestedEdges)
+		w.PointerResizeRequested = nil
 	}
-}
-
-func (w *Window) ManageFinish() {
-	w.New = false
-	w.PointerMoveRequested = nil
-	w.PointerResizeRequested = nil
 }
 
 func NewWindow(id proto.RiverWindowV1) *Window {
@@ -145,7 +142,9 @@ type Seat struct {
 	XkbBindings     []*XkbBinding
 	PointerBindings []*PointerBinding
 
-	Focused *Window
+	Focused    *Window
+	Hovered    *Window
+	Interacted *Window
 
 	PendingAction func()
 
@@ -155,9 +154,6 @@ type Seat struct {
 
 	New     bool
 	Removed bool
-
-	PointerTarget     *Window
-	WindowInteraction *Window
 }
 
 func (s *Seat) Focus(w *Window) {
@@ -196,11 +192,11 @@ func (s *Seat) HandleRiverSeatV1OpRelease(ctx context.Context) {
 }
 
 func (s *Seat) HandleRiverSeatV1PointerEnter(ctx context.Context, window proto.RiverWindowV1) {
-	s.PointerTarget = window.UserData().(*Window)
+	s.Hovered = window.UserData().(*Window)
 }
 
 func (s *Seat) HandleRiverSeatV1PointerLeave(ctx context.Context) {
-	s.PointerTarget = nil
+	s.Hovered = nil
 }
 
 func (s *Seat) HandleRiverSeatV1Removed(ctx context.Context) {
@@ -208,7 +204,7 @@ func (s *Seat) HandleRiverSeatV1Removed(ctx context.Context) {
 }
 
 func (s *Seat) HandleRiverSeatV1WindowInteraction(ctx context.Context, window proto.RiverWindowV1) {
-	s.WindowInteraction = window.UserData().(*Window)
+	s.Interacted = window.UserData().(*Window)
 }
 
 func (s *Seat) MaybeDestroy() bool {
@@ -229,6 +225,7 @@ func (s *Seat) MaybeDestroy() bool {
 
 func (s *Seat) Manage() {
 	if s.New {
+		s.New = false
 		for _, b := range s.XkbBindings {
 			b.ID.Enable()
 		}
@@ -241,20 +238,15 @@ func (s *Seat) Manage() {
 		s.Focused = nil
 	}
 
-	var focus *Window
-	if w := s.WindowInteraction; w != nil {
-		focus = w
-	} else {
-		for _, w := range s.WM.Windows {
-			if w.New {
-				focus = w
-			}
-		}
-	}
-	s.Focus(focus)
+	// If no window was interacted with in the current manage sequence,
+	// intentionally pass nil to ensure the window on top has focus.
+	// This is necessary to handle new windows for example.
+	s.Focus(s.Interacted)
+	s.Interacted = nil
 
 	if s.PendingAction != nil {
 		s.PendingAction()
+		s.PendingAction = nil
 	}
 
 	if op := s.Op; op != nil {
@@ -269,12 +261,6 @@ func (s *Seat) Manage() {
 			op.Manage(&s.OpState)
 		}
 	}
-}
-
-func (s *Seat) ManageFinish() {
-	s.New = false
-	s.WindowInteraction = nil
-	s.PendingAction = nil
 	s.OpReleased = false
 }
 
@@ -345,13 +331,13 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 
 	seat.PointerBindings = []*PointerBinding{
 		NewPointerBinding(seat, leftButton, super, func() {
-			if seat.PointerTarget != nil {
-				seat.PointerMove(seat.PointerTarget)
+			if seat.Hovered != nil {
+				seat.PointerMove(seat.Hovered)
 			}
 		}),
 		NewPointerBinding(seat, rightButton, super, func() {
-			if seat.PointerTarget != nil {
-				seat.PointerResize(seat.PointerTarget, proto.RiverWindowV1EdgesRight|proto.RiverWindowV1EdgesBottom)
+			if seat.Hovered != nil {
+				seat.PointerResize(seat.Hovered, proto.RiverWindowV1EdgesRight|proto.RiverWindowV1EdgesBottom)
 			}
 		}),
 	}
@@ -544,13 +530,6 @@ func (wm *WindowManager) HandleRiverWindowManagerV1ManageStart(ctx context.Conte
 	}
 	for _, s := range wm.Seats {
 		s.Manage()
-	}
-
-	for _, w := range wm.Windows {
-		w.ManageFinish()
-	}
-	for _, s := range wm.Seats {
-		s.ManageFinish()
 	}
 
 	wm.WindowManagerV1.ManageFinish()
