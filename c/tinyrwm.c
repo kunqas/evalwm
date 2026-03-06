@@ -223,22 +223,19 @@ static void seat_pointer_resize(struct Seat *seat, struct Window *window, uint32
 
 static void window_manage(struct Window *window) {
 	if (window->new) {
+		window->new = false;
 		window_set_position(window, 0, 0);
 		river_window_v1_propose_dimensions(window->obj, 0, 0);
 	}
 	if (window->pointer_move_requested != NULL) {
 		seat_pointer_move(window->pointer_move_requested, window);
+		window->pointer_move_requested = NULL;
 	}
 	if (window->pointer_resize_requested != NULL) {
-		seat_pointer_resize(
-				window->pointer_resize_requested, window, window->pointer_resize_requested_edges);
+		seat_pointer_resize(window->pointer_resize_requested, window,
+				window->pointer_resize_requested_edges);
+		window->pointer_resize_requested = NULL;
 	}
-}
-
-static void window_manage_finish(struct Window *window) {
-	window->new = false;
-	window->pointer_move_requested = NULL;
-	window->pointer_resize_requested = NULL;
 }
 
 static void xkb_binding_handle_pressed(void *data, struct river_xkb_binding_v1 *obj) {
@@ -455,6 +452,7 @@ static void seat_action(struct Seat *seat, enum Action action) {
 
 static void seat_manage(struct Seat *seat) {
 	if (seat->new) {
+		seat->new = false;
 		const uint32_t super = RIVER_SEAT_V1_MODIFIERS_MOD4;
 		xkb_binding_create(seat, super, XKB_KEY_space, ACTION_SPAWN_FOOT);
 		xkb_binding_create(seat, super, XKB_KEY_q, ACTION_CLOSE);
@@ -464,8 +462,10 @@ static void seat_manage(struct Seat *seat) {
 	}
 
 	seat_focus(seat, seat->interacted);
+	seat->interacted = NULL;
 
 	seat_action(seat, seat->pending_action);
+	seat->pending_action = ACTION_NONE;
 
 	switch (seat->op) {
 	case SEAT_OP_NONE:
@@ -504,12 +504,6 @@ static void seat_manage(struct Seat *seat) {
 				seat->op_window->obj, width > 1 ? width : 1, height > 1 ? height : 1);
 		break;
 	}
-}
-
-static void seat_manage_finish(struct Seat *seat) {
-	seat->new = false;
-	seat->interacted = NULL;
-	seat->pending_action = ACTION_NONE;
 	seat->op_release = false;
 }
 
@@ -565,14 +559,6 @@ static void wm_handle_manage_start(void *data, struct river_window_manager_v1 *o
 	}
 	wl_list_for_each(seat, &wm.seats, link) {
 		seat_manage(seat);
-	}
-
-	// Reset transient state
-	wl_list_for_each(window, &wm.windows, link) {
-		window_manage_finish(window);
-	}
-	wl_list_for_each(seat, &wm.seats, link) {
-		seat_manage_finish(seat);
 	}
 
 	river_window_manager_v1_manage_finish(window_manager_v1);
