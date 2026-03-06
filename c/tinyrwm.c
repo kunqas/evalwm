@@ -463,10 +463,7 @@ static void seat_manage(struct Seat *seat) {
 		pointer_binding_create(seat, super, BTN_RIGHT, ACTION_RESIZE);
 	}
 
-	if (seat->interacted != NULL) {
-		seat_focus(seat, seat->interacted);
-	}
-	seat_focus(seat, NULL);
+	seat_focus(seat, seat->interacted);
 
 	seat_action(seat, seat->pending_action);
 
