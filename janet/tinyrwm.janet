@@ -167,8 +167,8 @@
   # If no window was interacted with in the current manage sequence,
   # intentionally pass nil to ensure the window on top has focus.
   # This is necessary to handle new windows for example.
-  (seat/focus seat (seat :window-interaction))
-  (put seat :window-interaction nil)
+  (seat/focus seat (seat :interacted))
+  (put seat :interacted nil)
 
   (when-let [action (seat :pending-action)]
     (put seat :pending-action nil)
@@ -227,9 +227,9 @@
   (defn seat/handle-event [event]
     (match event
       [:removed] (put seat :removed true)
-      [:pointer-enter window] (put seat :pointer-target (:get-user-data window))
-      [:pointer-leave] (put seat :pointer-target nil)
-      [:window-interaction window] (put seat :window-interaction (:get-user-data window))
+      [:pointer-enter window] (put seat :hovered (:get-user-data window))
+      [:pointer-leave] (put seat :hovered nil)
+      [:window-interaction window] (put seat :interacted (:get-user-data window))
       [:op-delta dx dy] (do (put (seat :op) :dx dx) (put (seat :op) :dy dy))
       [:op-release] (put seat :op-release true)))
   (:set-handler obj seat/handle-event)
@@ -274,11 +274,11 @@
   (seat/focus seat (first (wm :windows))))
 
 (defn action/pointer-move [seat]
-  (when-let [window (seat :pointer-target)]
+  (when-let [window (seat :hovered)]
     (seat/pointer-move seat window)))
 
 (defn action/pointer-resize [seat]
-  (when-let [window (seat :pointer-target)]
+  (when-let [window (seat :hovered)]
     (seat/pointer-resize seat window {:bottom true :right true})))
 
 (array/push
