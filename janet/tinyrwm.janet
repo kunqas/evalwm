@@ -129,17 +129,18 @@
 
 (defn window/manage [window]
   (when (window :new)
+    (put window :new nil)
     (window/set-position window 0 0)
     (:propose-dimensions (window :obj) 0 0))
+
   (when-let [move (window :pointer-move-requested)]
+    (put window :pointer-move-requested nil)
     (seat/pointer-move (move :seat) window))
+
   (when-let [resize (window :pointer-resize-requested)]
+    (put window :pointer-resize-requested nil)
     (seat/pointer-resize (resize :seat) window (resize :edges))))
 
-(defn window/manage-finish [window]
-  (put window :new nil)
-  (put window :pointer-move-requested nil)
-  (put window :pointer-resize-requested nil))
 
 (defn seat/maybe-destroy [seat]
   (if (seat :removed)
@@ -153,6 +154,7 @@
 
 (defn seat/manage [seat]
   (when (seat :new)
+    (put seat :new nil)
     (each binding (config :xkb-bindings)
       (xkb-binding/create seat ;binding))
     (each binding (config :pointer-bindings)
@@ -162,10 +164,14 @@
     (when (window :closed)
       (put seat :focused nil)))
 
-  (seat/focus seat (or (seat :window-interaction)
-                       (find |($ :new) (wm :windows))))
+  # If no window was interacted with in the current manage sequence,
+  # intentionally pass nil to ensure the window on top has focus.
+  # This is necessary to handle new windows for example.
+  (seat/focus seat (seat :window-interaction))
+  (put seat :window-interaction nil)
 
   (when-let [action (seat :pending-action)]
+    (put seat :pending-action nil)
     (action seat))
 
   (when-let [op (seat :op)
@@ -192,12 +198,7 @@
                        ((op :edges) :top) (- (op :start-h) (op :dy))
                        ((op :edges) :bottom) (+ (op :start-h) (op :dy))
                        (op :start-h)))]
-        (:propose-dimensions (window :obj) w h)))))
-
-(defn seat/manage-finish [seat]
-  (put seat :new nil)
-  (put seat :window-interaction nil)
-  (put seat :pending-action nil)
+        (:propose-dimensions (window :obj) w h))))
   (put seat :op-release nil))
 
 (defn seat/render [seat]
@@ -242,9 +243,6 @@
 
   (map window/manage (wm :windows))
   (map seat/manage (wm :seats))
-
-  (map window/manage-finish (wm :windows))
-  (map seat/manage-finish (wm :seats))
 
   (:manage-finish (globals "river_window_manager_v1")))
 
