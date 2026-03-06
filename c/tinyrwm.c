@@ -461,6 +461,9 @@ static void seat_manage(struct Seat *seat) {
 		pointer_binding_create(seat, super, BTN_RIGHT, ACTION_RESIZE);
 	}
 
+	// If no window was interacted with in the current manage sequence,
+	// intentionally pass NULL to ensure the window on top has focus.
+	// This is necessary to handle new windows for example.
 	seat_focus(seat, seat->interacted);
 	seat->interacted = NULL;
 
