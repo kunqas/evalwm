@@ -16,8 +16,8 @@ river -c ./tinyrwm
 
 ## Code generation
 
-The code in [internal/proto/gen.go](./internal/proto/gen.go) is automatically
-generated based on the xml files in [protocol](./protocol).
+The code in [./internal/proto/gen.go](./internal/proto/gen.go) is automatically
+generated based on the xml files in the [./protocol](./protocol) directory.
 It can be regenerated with:
 
 ```sh
