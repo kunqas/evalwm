@@ -7,3 +7,20 @@ Tiny river window manager implemented in Go.
 ```sh
 go build -o tinyrwm .
 ```
+
+## Running
+
+```sh
+river -c ./tinyrwm
+```
+
+## Code generation
+
+The code in [internal/proto/gen.go](./internal/proto/gen.go) is automatically
+generated based on the xml files in [protocol](./protocol).
+It can be regenerated with:
+
+```sh
+go generate internal/proto/proto.go
+```
+

@@ -300,6 +300,7 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 		spaceSym = 0x0020
 		nSym     = 0x006e
 		qSym     = 0x0071
+        escSym   = 0xff1b
 
 		leftButton  = 0x110
 		rightButton = 0x111
@@ -326,6 +327,9 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 			if seat.Focused != nil {
 				seat.Focused.ID.Close()
 			}
+		}),
+		NewXkbBinding(seat, escSym, super, func() {
+        	seat.WM.WindowManagerV1.ExitSession()
 		}),
 	}
 
@@ -491,8 +495,8 @@ type WindowManager struct {
 func (wm *WindowManager) HandleWlRegistryGlobal(ctx context.Context, name uint32, iface string, version uint32) {
 	switch iface {
 	case proto.RiverWindowManagerV1Name:
-		if version >= 2 {
-			wm.WindowManagerV1 = proto.As[proto.RiverWindowManagerV1](wm.Registry.Bind(name, iface, 2))
+		if version >= 4 {
+			wm.WindowManagerV1 = proto.As[proto.RiverWindowManagerV1](wm.Registry.Bind(name, iface, 4))
 		}
 	case proto.RiverXkbBindingsV1Name:
 		wm.XkbBindingsV1 = proto.As[proto.RiverXkbBindingsV1](wm.Registry.Bind(name, iface, 1))

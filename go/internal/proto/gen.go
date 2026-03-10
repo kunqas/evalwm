@@ -238,6 +238,21 @@ func (o RiverWindowManagerV1) GetShellSurface(surface WlSurface) RiverShellSurfa
 	return As[RiverShellSurfaceV1](id)
 }
 
+// End the current Wayland session and exit the compositor.
+// All Wayland clients running in the current session, including
+// the window manager, will be disconnected.
+//
+// Window managers should only make this request if the user explicitly
+// asks to exit the Wayland session, not for example on normal window
+// manager termination.
+func (o RiverWindowManagerV1) ExitSession() {
+	conn := o.raw.Conn()
+	conn.SendRequest(o.raw, 6, func() (args []byte, fds []int) {
+		return
+	})
+	return
+}
+
 type RiverWindowManagerV1Data interface {
 	// This event indicates that window management is not available to the
 	// client, perhaps due to another window management client already running.
@@ -508,7 +523,7 @@ const RiverWindowManagerV1Name = "river_window_manager_v1"
 
 var interfaceRiverWindowManagerV1 = raw.Interface{
 	Name:           "river_window_manager_v1",
-	Requests:       []string{"stop", "destroy", "manage_finish", "manage_dirty", "render_finish", "get_shell_surface"},
+	Requests:       []string{"stop", "destroy", "manage_finish", "manage_dirty", "render_finish", "get_shell_surface", "exit_session"},
 	Events:         []string{"unavailable", "finished", "manage_start", "render_start", "session_locked", "session_unlocked", "window", "output", "seat"},
 	EventsFDs:      []int{0, 0, 0, 0, 0, 0, 0, 0, 0},
 	UnmarshalEvent: unmarshalEventRiverWindowManagerV1,
@@ -1041,6 +1056,31 @@ func (o RiverWindowV1) SetContentClipBox(x int32, y int32, width int32, height i
 	return
 }
 
+// Recommend that the window keep its dimensions within a given
+// maximum width/height. This recommendation is only a hint and the window
+// may ignore it.
+//
+// Setting the width and height to 0 indicates that there are no bounds
+// and is equivalent to having never made this request.
+//
+// Setting width or height to a negative value is a protocol error.
+//
+// The server should communicate this hint to an xdg_toplevel window with
+// the xdg_toplevel.configure_bounds event for example.
+//
+// This request modifies window management state and may only be made as
+// part of a manage sequence, see the river_window_manager_v1 description.
+func (o RiverWindowV1) SetDimensionBounds(maxWidth int32, maxHeight int32) {
+	conn := o.raw.Conn()
+	conn.SendRequest(o.raw, 23, func() (args []byte, fds []int) {
+		args = make([]byte, 0, 8)
+		args = conn.MarshalInt(args, maxWidth)
+		args = conn.MarshalInt(args, maxHeight)
+		return
+	})
+	return
+}
+
 type RiverWindowV1Data interface {
 	// The window has been closed by the server, perhaps due to an
 	// xdg_toplevel.close request or similar.
@@ -1204,7 +1244,10 @@ type RiverWindowV1Data interface {
 	HandleRiverWindowV1UnmaximizeRequested(ctx context.Context)
 
 	// The xdg-shell protocol for example allows windows to request that they
-	// be made fullscreen and allows them to provide an output preference.
+	// be made fullscreen and allows them to provide an optional output hint.
+	//
+	// If the output argument is null, the window has no preference and the
+	// window manager should choose an output.
 	//
 	// The window manager is free to honor this request using
 	// river_window_v1.fullscreen or ignore it.
@@ -1244,6 +1287,32 @@ type RiverWindowV1Data interface {
 	// This event is sent once when the river_window_v1 is created and never
 	// sent again.
 	HandleRiverWindowV1UnreliablePid(ctx context.Context, unreliablePid int32)
+
+	// This event communicates the window's preferred presentation mode.
+	//
+	// This event will be followed by a render_start event after all other new
+	// state has been sent by the server.
+	HandleRiverWindowV1PresentationHint(ctx context.Context, hint uint32)
+
+	// The identifier is a string that contains up to 32 printable ASCII bytes.
+	// The identifier must not be an empty string.
+	//
+	// It is compositor policy how the identifier is generated, but the following
+	// properties must be upheld:
+	//
+	//  1. The identifier must uniquely identify the window. Two windows must not
+	//     share the same identifier.
+	//
+	//  2. The identifier must not be reused. This avoids races around window
+	//     creation/destruction when identifiers are used in out-of-band IPC.
+	//
+	// If the compositor implements the ext-foreign-toplevel-list-v1 protocol,
+	// the river_window_v1.identifier event must match the corresponding
+	// ext_foreign_toplevel_handle_v1.identifier event.
+	//
+	// This event is sent once when the river_window_v1 is created and never
+	// sent again.
+	HandleRiverWindowV1Identifier(ctx context.Context, identifier string)
 }
 
 type RiverWindowV1Stub struct{}
@@ -1285,6 +1354,10 @@ func (RiverWindowV1Stub) HandleRiverWindowV1ExitFullscreenRequested(ctx context.
 func (RiverWindowV1Stub) HandleRiverWindowV1MinimizeRequested(ctx context.Context) {}
 
 func (RiverWindowV1Stub) HandleRiverWindowV1UnreliablePid(ctx context.Context, unreliablePid int32) {}
+
+func (RiverWindowV1Stub) HandleRiverWindowV1PresentationHint(ctx context.Context, hint uint32) {}
+
+func (RiverWindowV1Stub) HandleRiverWindowV1Identifier(ctx context.Context, identifier string) {}
 
 func unmarshalEventRiverWindowV1(o *raw.Object, op uint16, args []byte, fds []int) (raw.HandleEventFunc, error) {
 	switch op {
@@ -1634,6 +1707,50 @@ func unmarshalEventRiverWindowV1(o *raw.Object, op uint16, args []byte, fds []in
 			} else {
 			}
 		}, nil
+	case 16:
+		var (
+			hint uint32
+			err  error
+		)
+
+		conn := o.Conn()
+		if hint, args, err = conn.UnmarshalUint(args); err != nil {
+			return nil, err
+		}
+		if err = conn.UnmarshalEnd(args); err != nil {
+			return nil, err
+		}
+
+		return func(ctx context.Context) {
+			if userData := o.UserData(); userData != nil {
+				userData.(RiverWindowV1Data).HandleRiverWindowV1PresentationHint(ctx,
+					hint,
+				)
+			} else {
+			}
+		}, nil
+	case 17:
+		var (
+			identifier string
+			err        error
+		)
+
+		conn := o.Conn()
+		if identifier, args, err = conn.UnmarshalString(args); err != nil {
+			return nil, err
+		}
+		if err = conn.UnmarshalEnd(args); err != nil {
+			return nil, err
+		}
+
+		return func(ctx context.Context) {
+			if userData := o.UserData(); userData != nil {
+				userData.(RiverWindowV1Data).HandleRiverWindowV1Identifier(ctx,
+					identifier,
+				)
+			} else {
+			}
+		}, nil
 	default:
 		return nil, fmt.Errorf("river_window_v1: invalid event opcode %d", op)
 	}
@@ -1643,9 +1760,9 @@ const RiverWindowV1Name = "river_window_v1"
 
 var interfaceRiverWindowV1 = raw.Interface{
 	Name:           "river_window_v1",
-	Requests:       []string{"destroy", "close", "get_node", "propose_dimensions", "hide", "show", "use_csd", "use_ssd", "set_borders", "set_tiled", "get_decoration_above", "get_decoration_below", "inform_resize_start", "inform_resize_end", "set_capabilities", "inform_maximized", "inform_unmaximized", "inform_fullscreen", "inform_not_fullscreen", "fullscreen", "exit_fullscreen", "set_clip_box", "set_content_clip_box"},
-	Events:         []string{"closed", "dimensions_hint", "dimensions", "app_id", "title", "parent", "decoration_hint", "pointer_move_requested", "pointer_resize_requested", "show_window_menu_requested", "maximize_requested", "unmaximize_requested", "fullscreen_requested", "exit_fullscreen_requested", "minimize_requested", "unreliable_pid"},
-	EventsFDs:      []int{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+	Requests:       []string{"destroy", "close", "get_node", "propose_dimensions", "hide", "show", "use_csd", "use_ssd", "set_borders", "set_tiled", "get_decoration_above", "get_decoration_below", "inform_resize_start", "inform_resize_end", "set_capabilities", "inform_maximized", "inform_unmaximized", "inform_fullscreen", "inform_not_fullscreen", "fullscreen", "exit_fullscreen", "set_clip_box", "set_content_clip_box", "set_dimension_bounds"},
+	Events:         []string{"closed", "dimensions_hint", "dimensions", "app_id", "title", "parent", "decoration_hint", "pointer_move_requested", "pointer_resize_requested", "show_window_menu_requested", "maximize_requested", "unmaximize_requested", "fullscreen_requested", "exit_fullscreen_requested", "minimize_requested", "unreliable_pid", "presentation_hint", "identifier"},
+	EventsFDs:      []int{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 	UnmarshalEvent: unmarshalEventRiverWindowV1,
 }
 
@@ -2062,6 +2179,22 @@ func (o RiverOutputV1) Destroy() {
 	return
 }
 
+// Set the preferred presentation mode of the output. The compositor should
+// always respect the preference of the window manager if possible. If this
+// request is never made, the preferred presentation mode is vsync.
+//
+// This request modifies rendering state and may only be made as part of a
+// render sequence, see the river_window_manager_v1 description.
+func (o RiverOutputV1) SetPresentationMode(mode uint32) {
+	conn := o.raw.Conn()
+	conn.SendRequest(o.raw, 1, func() (args []byte, fds []int) {
+		args = make([]byte, 0, 4)
+		args = conn.MarshalUint(args, mode)
+		return
+	})
+	return
+}
+
 type RiverOutputV1Data interface {
 	// This event indicates that the logical output is no longer conceptually
 	// part of window management space.
@@ -2241,20 +2374,42 @@ const RiverOutputV1Name = "river_output_v1"
 
 var interfaceRiverOutputV1 = raw.Interface{
 	Name:           "river_output_v1",
-	Requests:       []string{"destroy"},
+	Requests:       []string{"destroy", "set_presentation_mode"},
 	Events:         []string{"removed", "wl_output", "position", "dimensions"},
 	EventsFDs:      []int{0, 0, 0, 0},
 	UnmarshalEvent: unmarshalEventRiverOutputV1,
 }
 
+const (
+	RiverOutputV1ErrorInvalidPresentationMode = 0
+)
+
+const (
+	// Output page-flips should be synchronized to the vertical blanking
+	// period, eliminating tearing. This is the default presentation mode.
+	RiverOutputV1PresentationModeVsync = 0
+	// Output page-flips should not be synchronized to the vertical blanking
+	// period, visual screen tearing may occur.
+	RiverOutputV1PresentationModeAsync = 1
+)
+
 // This object represents a single user's collection of input devices. It
 // allows the window manager to route keyboard input to windows, get
-// high-level information about pointer input, define keyboard and pointer
-// bindings, etc.
+// high-level information about pointer input, define pointer bindings, etc.
 //
-// TODO:
-//   - touch input
-//   - tablet input
+// For keyboard bindings, see the river-xkb-bindings-v1 protocol.
+//
+// Since version 4: The cursor surface/shape set by the window manager on the
+// wl_pointer of this seat is used when no client has pointer focus, for
+// example during a pointer operation. Since the window manager is allowed to
+// set cursor surface/shape even when it does not have pointer focus, the
+// compositor must ignore the serial argument of wl_pointer.set_cursor and
+// wp_cursor_shape_device_v1.set_shape requests made by the window manager.
+//
+// The most recent cursor surface/shape set by the window manager is
+// remembered by the compositor and restored whenever no client has pointer
+// focus. If the window manager never sets a cursor surface/shape, the
+// "default" shape is used.
 type RiverSeatV1 struct {
 	_   raw.Marker[RiverSeatV1]
 	raw *raw.Object
@@ -2343,6 +2498,11 @@ func (o RiverSeatV1) ClearFocus() {
 // dimensions based off of the op_delta events.
 //
 // This request is ignored if an operation is already in progress.
+//
+// The compositor must ensure that no client has pointer focus from this
+// seat during the pointer operation. This means that the window manager
+// has control over the pointer's cursor surface/shape during the pointer
+// operation. See the river_seat_v1 description.
 //
 // This request modifies window management state and may only be made as
 // part of a manage sequence, see the river_window_manager_v1 description.
