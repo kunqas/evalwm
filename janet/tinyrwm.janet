@@ -11,13 +11,14 @@
 
 (def globals @{})
 (def required-globals
-  @{"river_window_manager_v1" 2
+  @{"river_window_manager_v1" 4
     "river_xkb_bindings_v1" 1})
 
 (def xkb-bindings
   [[:space {:mod4 true} :spawn-foot]
    [:q {:mod4 true} :close]
-   [:n {:mod4 true} :focus-next]])
+   [:n {:mod4 true} :focus-next]
+   [:Escape {:mod4 true} :exit]])
 
 (def pointer-bindings
   [[:left {:mod4 :true} :move]
@@ -167,7 +168,8 @@
     :move (when-let [window (seat :hovered)]
             (seat/pointer-move seat window))
     :resize (when-let [window (seat :hovered)]
-              (seat/pointer-resize seat window {:bottom true :right true}))))
+              (seat/pointer-resize seat window {:bottom true :right true}))
+    :exit (:exit-session (globals "river_window_manager_v1"))))
 
 (defn seat/manage [seat]
   (when (seat :new)
