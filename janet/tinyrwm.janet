@@ -14,8 +14,14 @@
   @{"river_window_manager_v1" 2
     "river_xkb_bindings_v1" 1})
 
-(def config @{:xkb-bindings @[]
-              :pointer-bindings @[]})
+(def xkb-bindings
+  [[:space {:mod4 true} :spawn-foot]
+   [:q {:mod4 true} :close]
+   [:n {:mod4 true} :focus-next]])
+
+(def pointer-bindings
+  [[:left {:mod4 :true} :move]
+   [:right {:mod4 :true} :resize]])
 
 (def wm @{:outputs @[]
           :seats @[]
@@ -152,12 +158,23 @@
       (:destroy (seat :obj)))
     seat))
 
+(defn seat/action [seat action]
+  (case action
+    :spawn-foot (ev/spawn (os/proc-wait (os/spawn ["foot"] :p)))
+    :close (when-let [window (seat :focused)]
+             (:close (window :obj)))
+    :focus-next (seat/focus seat (first (wm :windows)))
+    :move (when-let [window (seat :hovered)]
+            (seat/pointer-move seat window))
+    :resize (when-let [window (seat :hovered)]
+              (seat/pointer-resize seat window {:bottom true :right true}))))
+
 (defn seat/manage [seat]
   (when (seat :new)
     (put seat :new nil)
-    (each binding (config :xkb-bindings)
+    (each binding xkb-bindings
       (xkb-binding/create seat ;binding))
-    (each binding (config :pointer-bindings)
+    (each binding pointer-bindings
       (pointer-binding/create seat ;binding)))
 
   (when-let [window (seat :focused)]
@@ -172,7 +189,7 @@
 
   (when-let [action (seat :pending-action)]
     (put seat :pending-action nil)
-    (action seat))
+    (seat/action seat action))
 
   (when-let [op (seat :op)
              window (op :window)]
@@ -262,35 +279,6 @@
     [:seat obj] (array/push (wm :seats) (seat/create obj))
     [:window obj] (array/push (wm :windows) (window/create obj))))
 
-(defn action/spawn-foot [seat]
-  (ev/spawn
-    (os/proc-wait (os/spawn ["foot"] :p))))
-
-(defn action/close [seat]
-  (when-let [window (seat :focused)]
-    (:close (window :obj))))
-
-(defn action/focus [seat]
-  (seat/focus seat (first (wm :windows))))
-
-(defn action/pointer-move [seat]
-  (when-let [window (seat :hovered)]
-    (seat/pointer-move seat window)))
-
-(defn action/pointer-resize [seat]
-  (when-let [window (seat :hovered)]
-    (seat/pointer-resize seat window {:bottom true :right true})))
-
-(array/push
-  (config :xkb-bindings)
-  [:space {:mod4 true} action/spawn-foot]
-  [:q {:mod4 true} action/close]
-  [:n {:mod4 true} action/focus])
-
-(array/push
-  (config :pointer-bindings)
-  [:left {:mod4 :true} action/pointer-move]
-  [:right {:mod4 :true} action/pointer-resize])
 
 (defn main [& args]
   (def display (wayland/connect interfaces))
