@@ -49,6 +49,7 @@ enum Action {
 	ACTION_FOCUS_NEXT,
 	ACTION_MOVE,
 	ACTION_RESIZE,
+	ACTION_EXIT,
 };
 
 struct XkbBinding {
@@ -171,6 +172,9 @@ static void window_handle_unmaximize_requested(void *data, struct river_window_v
 static void window_handle_fullscreen_requested(void *data, struct river_window_v1 *obj, struct river_output_v1 *river_output) {}
 static void window_handle_exit_fullscreen_requested(void *data, struct river_window_v1 *obj) {}
 static void window_handle_minimize_requested(void *data, struct river_window_v1 *obj) {}
+static void window_handle_unreliable_pid(void *data, struct river_window_v1 *obj, int32_t unreliable_pid) {}
+static void window_handle_presentation_hint(void *data, struct river_window_v1 *obj, uint32_t hint) {}
+static void window_handle_identifier(void *data, struct river_window_v1 *obj, const char *indentifier) {}
 
 const struct river_window_v1_listener river_window_listener = {
 	.closed = window_handle_closed,
@@ -188,6 +192,9 @@ const struct river_window_v1_listener river_window_listener = {
 	.fullscreen_requested = window_handle_fullscreen_requested,
 	.exit_fullscreen_requested = window_handle_exit_fullscreen_requested,
 	.minimize_requested = window_handle_minimize_requested,
+	.unreliable_pid = window_handle_unreliable_pid,
+	.presentation_hint = window_handle_presentation_hint,
+	.identifier = window_handle_identifier,
 };
 
 static void window_maybe_destroy(struct Window *window) {
@@ -336,6 +343,7 @@ static void seat_handle_op_release(void *data, struct river_seat_v1 *obj) {
 // Ignored events
 static void seat_handle_wl_seat(void *data, struct river_seat_v1 *obj, uint32_t id) {}
 static void seat_handle_shell_surface_interaction(void *data, struct river_seat_v1 *obj, struct river_shell_surface_v1 *river_shell_surface) {}
+static void seat_handle_pointer_position(void *data, struct river_seat_v1 *obj, int32_t x, int32_t y) {}
 
 const struct river_seat_v1_listener river_seat_listener = {
 	.removed = seat_handle_removed,
@@ -346,6 +354,7 @@ const struct river_seat_v1_listener river_seat_listener = {
 	.shell_surface_interaction = seat_handle_shell_surface_interaction,
 	.op_delta = seat_handle_op_delta,
 	.op_release = seat_handle_op_release,
+	.pointer_position = seat_handle_pointer_position,
 };
 
 static void seat_maybe_destroy(struct Seat *seat) {
@@ -447,6 +456,9 @@ static void seat_action(struct Seat *seat, enum Action action) {
 					RIVER_WINDOW_V1_EDGES_BOTTOM | RIVER_WINDOW_V1_EDGES_RIGHT);
 		}
 		break;
+	case ACTION_EXIT:
+		river_window_manager_v1_exit_session(window_manager_v1);
+		break;
 	}
 }
 
@@ -457,6 +469,7 @@ static void seat_manage(struct Seat *seat) {
 		xkb_binding_create(seat, super, XKB_KEY_space, ACTION_SPAWN_FOOT);
 		xkb_binding_create(seat, super, XKB_KEY_q, ACTION_CLOSE);
 		xkb_binding_create(seat, super, XKB_KEY_n, ACTION_FOCUS_NEXT);
+		xkb_binding_create(seat, super, XKB_KEY_Escape, ACTION_EXIT);
 		pointer_binding_create(seat, super, BTN_LEFT, ACTION_MOVE);
 		pointer_binding_create(seat, super, BTN_RIGHT, ACTION_RESIZE);
 	}
@@ -636,7 +649,9 @@ static void wm_init(void) {
 static void handle_global(void *data, struct wl_registry *registry, uint32_t name,
 		const char *interface, uint32_t version) {
 	if (strcmp(interface, river_window_manager_v1_interface.name) == 0) {
-		window_manager_v1 = wl_registry_bind(registry, name, &river_window_manager_v1_interface, 1);
+		if (version >= 4) {
+			window_manager_v1 = wl_registry_bind(registry, name, &river_window_manager_v1_interface, 4);
+		}
 	} else if (strcmp(interface, river_xkb_bindings_v1_interface.name) == 0) {
 		xkb_bindings_v1 = wl_registry_bind(registry, name, &river_xkb_bindings_v1_interface, 1);
 	}
