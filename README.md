@@ -29,6 +29,7 @@ Keyboard bindings:
 - `Super`+`Space`: Spawn the [foot](https://codeberg.org/dnkl/foot) terminal
 - `Super`+`q`: Close the focused window
 - `Super`+`n`: Cycle keyboard focus through windows
+- `Super`+`Escape`: Exit the Wayland session
 
 Pointer bindings:
 
