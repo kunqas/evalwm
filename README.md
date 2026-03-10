@@ -26,7 +26,7 @@ Happy hacking!
 
 Keyboard bindings:
 
-- `Super`+`Enter`: spawn the [foot](https://codeberg.org/dnkl/foot) terminal
+- `Super`+`Space`: Spawn the [foot](https://codeberg.org/dnkl/foot) terminal
 - `Super`+`q`: Close the focused window
 - `Super`+`n`: Cycle keyboard focus through windows
 
