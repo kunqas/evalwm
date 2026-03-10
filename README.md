@@ -35,3 +35,10 @@ Pointer bindings:
 
 - `Super`+`Left Click`: Interactive move
 - `Super`+`Right Click`: Interactive resize
+
+Additionally, clicking on a window must give the window keyboard focus and raise
+it above all other windows.
+
+This is not a formal specification, [tinyrwm.c](c/tinyrwm.c) is the canonical
+implementation and its behavior should be matched where this specification is
+unclear/insufficient.
