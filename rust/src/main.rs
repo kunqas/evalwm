@@ -416,9 +416,9 @@ impl Seat {
                 }
             }
             Action::FocusNext => {
-                if let Some(current) = windows.pop_back() {
-                    self.focus(&current);
-                    windows.push_front(current);
+                windows.rotate_left(1);
+                if let Some(window) = windows.back() {
+                    self.focus(window);
                 }
             }
             Action::Move => {
