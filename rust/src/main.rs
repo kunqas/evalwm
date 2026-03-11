@@ -349,7 +349,7 @@ impl WindowManager {
                             .windows
                             .iter()
                             .find(|window| window.proxy == window_proxy)
-                            .unwrap();
+                            .expect("Interacted window {window.proxy.id()} not found");
                         seat.focus(window);
                     }
                     None => seat.focus(self.windows.iter().last().unwrap()),
@@ -440,7 +440,7 @@ impl Seat {
                     let window = windows
                         .iter()
                         .find(|window| &window.proxy == window_proxy)
-                        .unwrap();
+                        .expect("Hovered window {window.proxy.id()} not found");
                     self.pointer_move(window);
                 }
             }
@@ -449,7 +449,7 @@ impl Seat {
                     let window = windows
                         .iter()
                         .find(|window| &window.proxy == window_proxy)
-                        .unwrap();
+                        .expect("Hovered window {window.proxy.id()} not found");
                     self.pointer_resize(window, Edges::Bottom.union(Edges::Right));
                 }
             }
