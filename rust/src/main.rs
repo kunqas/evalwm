@@ -55,8 +55,19 @@ enum Action {
 #[derive(Debug, Clone)]
 enum SeatOp {
     None,
-    Move { window_proxy: RiverWindowV1 },
-    Resize { window_proxy: RiverWindowV1 },
+    Move {
+        window_proxy: RiverWindowV1,
+        start_x: i32,
+        start_y: i32,
+    },
+    Resize {
+        window_proxy: RiverWindowV1,
+        start_x: i32,
+        start_y: i32,
+        start_width: i32,
+        start_height: i32,
+        edges: Edges,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -106,14 +117,9 @@ struct Seat {
     interacted: Option<RiverWindowV1>,
     pending_action: Action,
     op: SeatOp,
-    op_start_x: i32,
-    op_start_y: i32,
     op_dx: i32,
     op_dy: i32,
     op_release: bool,
-    op_start_width: i32,
-    op_start_height: i32,
-    op_edges: Edges,
 }
 
 #[derive(Debug)]
@@ -151,30 +157,38 @@ impl WindowManager {
         for seat in &mut self.seats.values_mut() {
             match &seat.op {
                 SeatOp::None => {}
-                SeatOp::Move { window_proxy } => {
+                SeatOp::Move {
+                    window_proxy,
+                    start_x,
+                    start_y,
+                } => {
                     if let Some(window) = self
                         .windows
                         .iter_mut()
                         .find(|window| &window.proxy == window_proxy)
                     {
-                        let x = seat.op_start_x + seat.op_dx;
-                        let y = seat.op_start_y + seat.op_dy;
-                        window.set_position(x, y);
+                        window.set_position(start_x + seat.op_dx, start_y + seat.op_dy);
                     }
                 }
-                SeatOp::Resize { window_proxy } => {
+                SeatOp::Resize {
+                    window_proxy,
+                    start_x,
+                    start_y,
+                    start_width,
+                    start_height,
+                    edges,
+                } => {
                     if let Some(window) = self
                         .windows
                         .iter_mut()
                         .find(|window| &window.proxy == window_proxy)
                     {
-                        let mut x = seat.op_start_x;
-                        let mut y = seat.op_start_y;
-                        if seat.op_edges.contains(Edges::Left) {
-                            x += seat.op_start_width - window.width;
+                        let (mut x, mut y) = (*start_x, *start_y);
+                        if edges.contains(Edges::Left) {
+                            x += start_width - window.width;
                         }
-                        if seat.op_edges.contains(Edges::Top) {
-                            y += seat.op_start_height - window.height;
+                        if edges.contains(Edges::Top) {
+                            y += start_height - window.height;
                         }
                         window.set_position(x, y);
                     }
@@ -406,14 +420,9 @@ impl Seat {
             interacted: None,
             pending_action: Action::None,
             op: SeatOp::None,
-            op_start_x: 0,
-            op_start_y: 0,
             op_dx: 0,
             op_dy: 0,
             op_release: false,
-            op_start_width: 0,
-            op_start_height: 0,
-            op_edges: Edges::None,
         }
     }
 
@@ -461,30 +470,35 @@ impl Seat {
         let op = self.op.clone();
         match op {
             SeatOp::None => {}
-            SeatOp::Move { window_proxy: _ } => {
+            SeatOp::Move { .. } => {
                 if self.op_release {
                     self.proxy.op_end();
                     self.op = SeatOp::None;
                 }
             }
-            SeatOp::Resize { window_proxy } => {
+            SeatOp::Resize {
+                window_proxy,
+                start_width,
+                start_height,
+                edges,
+                ..
+            } => {
                 if self.op_release {
                     window_proxy.inform_resize_end();
                     self.proxy.op_end();
                     self.op = SeatOp::None;
                 }
-                let mut width = self.op_start_width;
-                let mut height = self.op_start_height;
-                if self.op_edges.contains(Edges::Left) {
+                let (mut width, mut height) = (start_width, start_height);
+                if edges.contains(Edges::Left) {
                     width -= self.op_dx;
                 }
-                if self.op_edges.contains(Edges::Right) {
+                if edges.contains(Edges::Right) {
                     width += self.op_dx;
                 }
-                if self.op_edges.contains(Edges::Top) {
+                if edges.contains(Edges::Top) {
                     height -= self.op_dy;
                 }
-                if self.op_edges.contains(Edges::Bottom) {
+                if edges.contains(Edges::Bottom) {
                     height += self.op_dy;
                 }
 
@@ -504,9 +518,9 @@ impl Seat {
         self.proxy.op_start_pointer();
         self.op = SeatOp::Move {
             window_proxy: window.proxy.clone(),
+            start_x: window.x,
+            start_y: window.y,
         };
-        self.op_start_x = window.x;
-        self.op_start_y = window.y;
         self.op_dx = 0;
         self.op_dy = 0;
     }
@@ -515,12 +529,12 @@ impl Seat {
         self.proxy.op_start_pointer();
         self.op = SeatOp::Resize {
             window_proxy: window.proxy.clone(),
+            start_x: window.x,
+            start_y: window.y,
+            start_width: window.width,
+            start_height: window.height,
+            edges,
         };
-        self.op_edges = edges;
-        self.op_start_x = window.x;
-        self.op_start_y = window.y;
-        self.op_start_width = window.width;
-        self.op_start_height = window.height;
         self.op_dx = 0;
         self.op_dy = 0;
     }
