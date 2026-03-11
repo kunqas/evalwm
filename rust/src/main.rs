@@ -256,9 +256,13 @@ impl WindowManager {
                         if seat.focused.as_ref() == Some(&window.proxy) {
                             seat.focused = None;
                         }
-                        if let SeatOp::Move { .. } | SeatOp::Resize { .. } = seat.op {
-                            seat.proxy.op_end();
-                            seat.op = SeatOp::None;
+                        if let SeatOp::Move { window_proxy, .. }
+                        | SeatOp::Resize { window_proxy, .. } = &seat.op
+                        {
+                            if window_proxy == &window.proxy {
+                                seat.proxy.op_end();
+                                seat.op = SeatOp::None;
+                            }
                         }
                     }
                     return false;
