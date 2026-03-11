@@ -42,18 +42,6 @@ pub mod river_xkb_bindings {
     wayland_scanner::generate_client_code!("protocol/river-xkb-bindings-v1.xml");
 }
 
-macro_rules! find_or_log {
-    ($map:expr, $id:expr, $type:literal) => {
-        match $map.get_mut(&$id) {
-            Some(v) => v,
-            None => {
-                eprintln!("[{}] {} with id {} not found", module_path!(), $type, $id);
-                return;
-            }
-        }
-    };
-}
-
 #[derive(Debug, Clone, Copy)]
 enum Action {
     None,
@@ -332,12 +320,18 @@ impl WindowManager {
     fn manage_windows(&mut self) {
         for window in self.windows.iter_mut() {
             if let Some(seat_proxy) = window.pointer_move_requested.take() {
-                let seat = find_or_log!(self.seats, seat_proxy.id(), "seat");
+                let seat = self
+                    .seats
+                    .get_mut(&seat_proxy.id())
+                    .expect("Seat {seat_proxy.id()} not found");
                 seat.interacted = Some(window.proxy.clone());
                 seat.pointer_move(window);
             }
             if let Some(seat_proxy) = window.pointer_resize_requested.take() {
-                let seat = find_or_log!(self.seats, seat_proxy.id(), "seat");
+                let seat = self
+                    .seats
+                    .get_mut(&seat_proxy.id())
+                    .expect("Seat {seat_proxy.id()} not found");
                 seat.interacted = Some(window.proxy.clone());
                 seat.pointer_resize(window, window.pointer_resize_requested_edges);
             }
@@ -684,7 +678,11 @@ impl Dispatch<RiverOutputV1, ()> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river_window_management::river_output_v1::Event;
-        let output = find_or_log!(state.wm.outputs, proxy.id(), "output");
+        let output = state
+            .wm
+            .outputs
+            .get_mut(&proxy.id())
+            .expect("Output {proxy.id()} not found");
         match event {
             Event::Removed => output.removed = true,
             Event::WlOutput { name: _ } => {}
@@ -707,7 +705,11 @@ impl Dispatch<RiverSeatV1, ()> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river_window_management::river_seat_v1::Event;
-        let seat = find_or_log!(state.wm.seats, proxy.id(), "seat");
+        let seat = state
+            .wm
+            .seats
+            .get_mut(&proxy.id())
+            .expect("Seat {proxy.id()} not found");
         match event {
             Event::Removed => seat.removed = true,
             Event::WlSeat { name: _ } => {}
@@ -734,8 +736,16 @@ impl Dispatch<RiverXkbBindingV1, ()> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river_xkb_bindings::river_xkb_binding_v1::Event;
-        let binding = find_or_log!(state.wm.xkb_bindings, proxy.id(), "xkb_binding");
-        let seat = find_or_log!(state.wm.seats, binding.seat_proxy.id(), "seat");
+        let binding = state
+            .wm
+            .xkb_bindings
+            .get(&proxy.id())
+            .expect("xkb_binding {proxy.id()} not found");
+        let seat = state
+            .wm
+            .seats
+            .get_mut(&binding.seat_proxy.id())
+            .expect("Seat {binding.seat_proxy.id()} not found");
         match event {
             Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
