@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt::Debug;
 
 use wayland_backend::client::ObjectId;
-use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, protocol::wl_registry};
+use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, protocol::wl_registry};
 
 use crate::river_window_management::river_node_v1::RiverNodeV1;
 use crate::river_window_management::{
@@ -143,15 +143,6 @@ struct PointerBinding {
 }
 
 impl WindowManager {
-    fn handle_unavailable(&mut self) {
-        eprintln!("Error: Another WM is already running");
-        std::process::exit(1);
-    }
-
-    fn handle_finished(&mut self) {
-        std::process::exit(0);
-    }
-
     fn handle_manage_start(
         &mut self,
         proxy: &RiverWindowManagerV1,
@@ -204,18 +195,6 @@ impl WindowManager {
         }
 
         proxy.render_finish();
-    }
-
-    fn handle_window(&mut self, proxy: RiverWindowV1, qh: &QueueHandle<AppData>) {
-        self.windows.push_back(Window::new(proxy, qh));
-    }
-
-    fn handle_output(&mut self, proxy: RiverOutputV1) {
-        self.outputs.insert(proxy.id(), Output::new(proxy));
-    }
-
-    fn handle_seat(&mut self, proxy: RiverSeatV1) {
-        self.seats.insert(proxy.id(), Seat::new(proxy));
     }
 
     fn create_xkb_binding(
@@ -406,24 +385,6 @@ impl Window {
         }
     }
 
-    fn handle_closed(&mut self) {
-        self.closed = true;
-    }
-
-    fn handle_dimensions(&mut self, width: i32, height: i32) {
-        self.width = width;
-        self.height = height;
-    }
-
-    fn handle_pointer_move_requested(&mut self, seat_proxy: RiverSeatV1) {
-        self.pointer_move_requested = Some(seat_proxy);
-    }
-
-    fn handle_pointer_resize_requested(&mut self, seat_proxy: RiverSeatV1, edges: WEnum<Edges>) {
-        self.pointer_resize_requested = Some(seat_proxy);
-        self.pointer_resize_requested_edges = edges.into_result().unwrap();
-    }
-
     fn set_position(&mut self, x: i32, y: i32) {
         self.node.set_position(x, y);
         self.x = x;
@@ -437,10 +398,6 @@ impl Output {
             proxy,
             removed: false,
         }
-    }
-
-    fn handle_removed(&mut self) {
-        self.removed = true;
     }
 }
 
@@ -464,31 +421,6 @@ impl Seat {
             op_start_height: 0,
             op_edges: Edges::None,
         }
-    }
-
-    fn handle_removed(&mut self) {
-        self.removed = true;
-    }
-
-    fn handle_pointer_enter(&mut self, window: RiverWindowV1) {
-        self.hovered = Some(window);
-    }
-
-    fn handle_pointer_leave(&mut self) {
-        self.hovered = None;
-    }
-
-    fn handle_window_interaction(&mut self, window: RiverWindowV1) {
-        self.interacted = Some(window);
-    }
-
-    fn handle_op_delta(&mut self, dx: i32, dy: i32) {
-        self.op_dx = dx;
-        self.op_dy = dy;
-    }
-
-    fn handle_op_release(&mut self) {
-        self.op_release = true;
     }
 
     fn do_action(&mut self, windows: &mut VecDeque<Window>) {
@@ -665,8 +597,11 @@ impl Dispatch<RiverWindowManagerV1, ()> for AppData {
     ) {
         use river_window_management::river_window_manager_v1::Event;
         match event {
-            Event::Unavailable => state.wm.handle_unavailable(),
-            Event::Finished => state.wm.handle_finished(),
+            Event::Unavailable => {
+                eprintln!("Error: Another WM is already running");
+                std::process::exit(1);
+            }
+            Event::Finished => std::process::exit(0),
             Event::ManageStart => {
                 let river_xkb = state
                     .river_xkb
@@ -677,9 +612,13 @@ impl Dispatch<RiverWindowManagerV1, ()> for AppData {
             Event::RenderStart => state.wm.handle_render_start(proxy),
             Event::SessionLocked => {}
             Event::SessionUnlocked => {}
-            Event::Window { id } => state.wm.handle_window(id, qh),
-            Event::Output { id } => state.wm.handle_output(id),
-            Event::Seat { id } => state.wm.handle_seat(id),
+            Event::Window { id } => state.wm.windows.push_back(Window::new(id, qh)),
+            Event::Output { id } => {
+                state.wm.outputs.insert(id.id(), Output::new(id));
+            }
+            Event::Seat { id } => {
+                state.wm.seats.insert(id.id(), Seat::new(id));
+            }
         }
     }
 
@@ -705,21 +644,24 @@ impl Dispatch<RiverWindowV1, ()> for AppData {
             None => return,
         };
         match event {
-            Event::Closed => window.handle_closed(),
+            Event::Closed => window.closed = true,
             Event::DimensionsHint {
                 min_width: _,
                 min_height: _,
                 max_width: _,
                 max_height: _,
             } => {}
-            Event::Dimensions { width, height } => window.handle_dimensions(width, height),
+            Event::Dimensions { width, height } => (window.width, window.height) = (width, height),
             Event::AppId { app_id: _ } => {}
             Event::Title { title: _ } => {}
             Event::Parent { parent: _ } => {}
             Event::DecorationHint { hint: _ } => {}
-            Event::PointerMoveRequested { seat } => window.handle_pointer_move_requested(seat),
+            Event::PointerMoveRequested { seat } => window.pointer_move_requested = Some(seat),
             Event::PointerResizeRequested { seat, edges } => {
-                window.handle_pointer_resize_requested(seat, edges)
+                window.pointer_resize_requested = Some(seat);
+                window.pointer_resize_requested_edges = edges
+                    .into_result()
+                    .expect("Invalid edges for resize: {edges}");
             }
             Event::ShowWindowMenuRequested { x: _, y: _ } => {}
             Event::MaximizeRequested => {}
@@ -744,7 +686,7 @@ impl Dispatch<RiverOutputV1, ()> for AppData {
         use river_window_management::river_output_v1::Event;
         let output = find_or_log!(state.wm.outputs, proxy.id(), "output");
         match event {
-            Event::Removed => output.handle_removed(),
+            Event::Removed => output.removed = true,
             Event::WlOutput { name: _ } => {}
             Event::Position { x: _, y: _ } => {}
             Event::Dimensions {
@@ -767,16 +709,16 @@ impl Dispatch<RiverSeatV1, ()> for AppData {
         use river_window_management::river_seat_v1::Event;
         let seat = find_or_log!(state.wm.seats, proxy.id(), "seat");
         match event {
-            Event::Removed => seat.handle_removed(),
+            Event::Removed => seat.removed = true,
             Event::WlSeat { name: _ } => {}
-            Event::PointerEnter { window } => seat.handle_pointer_enter(window),
-            Event::PointerLeave => seat.handle_pointer_leave(),
-            Event::WindowInteraction { window } => seat.handle_window_interaction(window),
+            Event::PointerEnter { window } => seat.hovered = Some(window),
+            Event::PointerLeave => seat.hovered = None,
+            Event::WindowInteraction { window } => seat.interacted = Some(window),
             Event::ShellSurfaceInteraction {
                 shell_surface: _shell_surface,
             } => {}
-            Event::OpDelta { dx, dy } => seat.handle_op_delta(dx, dy),
-            Event::OpRelease => seat.handle_op_release(),
+            Event::OpDelta { dx, dy } => (seat.op_dx, seat.op_dy) = (dx, dy),
+            Event::OpRelease => seat.op_release = true,
             Event::PointerPosition { x: _, y: _ } => {}
         }
     }
@@ -795,9 +737,7 @@ impl Dispatch<RiverXkbBindingV1, ()> for AppData {
         let binding = find_or_log!(state.wm.xkb_bindings, proxy.id(), "xkb_binding");
         let seat = find_or_log!(state.wm.seats, binding.seat_proxy.id(), "seat");
         match event {
-            Event::Pressed => {
-                seat.pending_action = binding.action;
-            }
+            Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
             Event::StopRepeat => {}
         }
@@ -814,12 +754,18 @@ impl Dispatch<RiverPointerBindingV1, ()> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river_window_management::river_pointer_binding_v1::Event;
-        let binding = find_or_log!(state.wm.pointer_bindings, proxy.id(), "pointer_binding");
-        let seat = find_or_log!(state.wm.seats, binding.seat_proxy.id(), "seat");
+        let binding = state
+            .wm
+            .pointer_bindings
+            .get(&proxy.id())
+            .expect("xkb_binding {proxy.id()} not found");
+        let seat = state
+            .wm
+            .seats
+            .get_mut(&binding.seat_proxy.id())
+            .expect("Seat {binding.seat_proxy.id()} not found");
         match event {
-            Event::Pressed => {
-                seat.pending_action = binding.action;
-            }
+            Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
         }
     }
