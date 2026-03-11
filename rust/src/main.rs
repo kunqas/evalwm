@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::fmt::Debug;
 
 use wayland_backend::client::ObjectId;
@@ -82,8 +82,6 @@ struct WindowManager {
     windows: VecDeque<Window>,
     outputs: HashMap<ObjectId, Output>,
     seats: HashMap<ObjectId, Seat>,
-    xkb_bindings: HashMap<ObjectId, XkbBinding>,
-    pointer_bindings: HashMap<ObjectId, PointerBinding>,
 }
 
 #[derive(Debug)]
@@ -115,6 +113,8 @@ struct Seat {
     focused: Option<RiverWindowV1>,
     hovered: Option<RiverWindowV1>,
     interacted: Option<RiverWindowV1>,
+    xkb_bindings: HashMap<ObjectId, XkbBinding>,
+    pointer_bindings: HashMap<ObjectId, PointerBinding>,
     pending_action: Action,
     op: SeatOp,
     op_dx: i32,
@@ -125,14 +125,12 @@ struct Seat {
 #[derive(Debug)]
 struct XkbBinding {
     proxy: RiverXkbBindingV1,
-    seat_proxy: RiverSeatV1,
     action: Action,
 }
 
 #[derive(Debug)]
 struct PointerBinding {
     proxy: RiverPointerBindingV1,
-    seat_proxy: RiverSeatV1,
     action: Action,
 }
 
@@ -199,43 +197,6 @@ impl WindowManager {
         proxy.render_finish();
     }
 
-    fn create_xkb_binding(
-        &mut self,
-        seat_proxy: RiverSeatV1,
-        river_xkb: &RiverXkbBindingsV1,
-        qh: &QueueHandle<AppData>,
-        mods: Modifiers,
-        keysym: u32,
-        action: Action,
-    ) {
-        let proxy = river_xkb.get_xkb_binding(&seat_proxy, keysym, mods, qh, ());
-        proxy.enable();
-        let binding = XkbBinding {
-            proxy,
-            seat_proxy,
-            action,
-        };
-        self.xkb_bindings.insert(binding.proxy.id(), binding);
-    }
-
-    fn create_pointer_binding(
-        &mut self,
-        seat_proxy: RiverSeatV1,
-        qh: &QueueHandle<AppData>,
-        mods: Modifiers,
-        button: u32,
-        action: Action,
-    ) {
-        let proxy = seat_proxy.get_pointer_binding(button, mods, qh, ());
-        proxy.enable();
-        let binding = PointerBinding {
-            proxy,
-            seat_proxy,
-            action,
-        };
-        self.pointer_bindings.insert(binding.proxy.id(), binding);
-    }
-
     fn remove_outputs(&mut self) {
         self.outputs.retain(|_, output| {
             if output.removed {
@@ -273,28 +234,14 @@ impl WindowManager {
     }
 
     fn remove_seats(&mut self) {
-        let removed_ids: HashSet<_> = self
-            .seats
-            .iter()
-            .filter(|(_, seat)| seat.removed)
-            .map(|(id, _)| id.clone())
-            .collect();
-        self.xkb_bindings.retain(|_, binding| {
-            if removed_ids.contains(&binding.seat_proxy.id()) {
-                binding.proxy.destroy();
-                return false;
-            }
-            true
-        });
-        self.pointer_bindings.retain(|_, binding| {
-            if removed_ids.contains(&binding.seat_proxy.id()) {
-                binding.proxy.destroy();
-                return false;
-            }
-            true
-        });
-        self.seats.retain(|id, seat| {
-            if removed_ids.contains(id) {
+        self.seats.retain(|_, seat| {
+            if seat.removed {
+                seat.xkb_bindings
+                    .values_mut()
+                    .for_each(|binding| binding.proxy.destroy());
+                seat.pointer_bindings
+                    .values_mut()
+                    .for_each(|binding| binding.proxy.destroy());
                 seat.proxy.destroy();
                 return false;
             }
@@ -318,20 +265,15 @@ impl WindowManager {
         const BTN_RIGHT: u32 = 0x111;
         let mods = Modifiers::Mod4;
 
-        let new_ids: Vec<_> = self
-            .seats
-            .iter()
-            .filter(|(_, seat)| seat.new)
-            .map(|(id, _)| id.clone())
-            .collect();
-        for id in new_ids {
-            let proxy = self.seats.get(&id).unwrap().proxy.clone();
-            self.create_xkb_binding(proxy.clone(), river_xkb, qh, mods, SPACE, Action::SpawnFoot);
-            self.create_xkb_binding(proxy.clone(), river_xkb, qh, mods, Q, Action::Close);
-            self.create_xkb_binding(proxy.clone(), river_xkb, qh, mods, N, Action::FocusNext);
-            self.create_pointer_binding(proxy.clone(), qh, mods, BTN_LEFT, Action::Move);
-            self.create_pointer_binding(proxy, qh, mods, BTN_RIGHT, Action::Resize);
-            self.seats.get_mut(&id).unwrap().new = false;
+        for seat in self.seats.values_mut() {
+            if seat.new {
+                seat.create_xkb_binding(river_xkb, qh, mods, SPACE, Action::SpawnFoot);
+                seat.create_xkb_binding(river_xkb, qh, mods, Q, Action::Close);
+                seat.create_xkb_binding(river_xkb, qh, mods, N, Action::FocusNext);
+                seat.create_pointer_binding(qh, mods, BTN_LEFT, Action::Move);
+                seat.create_pointer_binding(qh, mods, BTN_RIGHT, Action::Resize);
+                seat.new = false;
+            }
         }
     }
 
@@ -422,12 +364,43 @@ impl Seat {
             focused: None,
             hovered: None,
             interacted: None,
+            xkb_bindings: HashMap::new(),
+            pointer_bindings: HashMap::new(),
             pending_action: Action::None,
             op: SeatOp::None,
             op_dx: 0,
             op_dy: 0,
             op_release: false,
         }
+    }
+
+    fn create_xkb_binding(
+        &mut self,
+        river_xkb: &RiverXkbBindingsV1,
+        qh: &QueueHandle<AppData>,
+        mods: Modifiers,
+        keysym: u32,
+        action: Action,
+    ) {
+        let proxy = river_xkb.get_xkb_binding(&self.proxy, keysym, mods, qh, self.proxy.id());
+        proxy.enable();
+        let binding = XkbBinding { proxy, action };
+        self.xkb_bindings.insert(binding.proxy.id(), binding);
+    }
+
+    fn create_pointer_binding(
+        &mut self,
+        qh: &QueueHandle<AppData>,
+        mods: Modifiers,
+        button: u32,
+        action: Action,
+    ) {
+        let proxy = self
+            .proxy
+            .get_pointer_binding(button, mods, qh, self.proxy.id());
+        proxy.enable();
+        let binding = PointerBinding { proxy, action };
+        self.pointer_bindings.insert(binding.proxy.id(), binding);
     }
 
     fn do_action(&mut self, windows: &mut VecDeque<Window>) {
@@ -744,26 +717,21 @@ impl Dispatch<RiverSeatV1, ()> for AppData {
     }
 }
 
-impl Dispatch<RiverXkbBindingV1, ()> for AppData {
+impl Dispatch<RiverXkbBindingV1, ObjectId> for AppData {
     fn event(
         state: &mut Self,
         proxy: &RiverXkbBindingV1,
         event: <RiverXkbBindingV1 as Proxy>::Event,
-        _data: &(),
+        data: &ObjectId,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
         use river_xkb_bindings::river_xkb_binding_v1::Event;
-        let binding = state
-            .wm
+        let seat = state.wm.seats.get_mut(data).expect("Seat {data} not found");
+        let binding = seat
             .xkb_bindings
             .get(&proxy.id())
             .expect("xkb_binding {proxy.id()} not found");
-        let seat = state
-            .wm
-            .seats
-            .get_mut(&binding.seat_proxy.id())
-            .expect("Seat {binding.seat_proxy.id()} not found");
         match event {
             Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
@@ -772,26 +740,21 @@ impl Dispatch<RiverXkbBindingV1, ()> for AppData {
     }
 }
 
-impl Dispatch<RiverPointerBindingV1, ()> for AppData {
+impl Dispatch<RiverPointerBindingV1, ObjectId> for AppData {
     fn event(
         state: &mut Self,
         proxy: &RiverPointerBindingV1,
         event: <RiverPointerBindingV1 as Proxy>::Event,
-        _data: &(),
+        data: &ObjectId,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
         use river_window_management::river_pointer_binding_v1::Event;
-        let binding = state
-            .wm
+        let seat = state.wm.seats.get_mut(data).expect("Seat {data} not found");
+        let binding = seat
             .pointer_bindings
             .get(&proxy.id())
             .expect("xkb_binding {proxy.id()} not found");
-        let seat = state
-            .wm
-            .seats
-            .get_mut(&binding.seat_proxy.id())
-            .expect("Seat {binding.seat_proxy.id()} not found");
         match event {
             Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
