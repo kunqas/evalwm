@@ -214,9 +214,6 @@ impl WindowManager {
             .filter(|window| {
                 if window.closed {
                     for seat in self.seats.values_mut() {
-                        if seat.focused.as_ref() == Some(&window.proxy) {
-                            seat.focused = None;
-                        }
                         if let SeatOp::Move { window_proxy, .. }
                         | SeatOp::Resize { window_proxy, .. } = &seat.op
                         {
