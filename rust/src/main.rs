@@ -254,9 +254,11 @@ impl WindowManager {
     }
 
     fn init_new_seats(&mut self, river_xkb: &RiverXkbBindingsV1, qh: &QueueHandle<AppData>) {
+        // See xkbcommon/xkbcommon-keysyms.h
         const SPACE: u32 = 0x20;
         const N: u32 = 0x6e;
         const Q: u32 = 0x71;
+        // See linux/input-event-codes.h
         const BTN_LEFT: u32 = 0x110;
         const BTN_RIGHT: u32 = 0x111;
         let mods = Modifiers::Mod4;
