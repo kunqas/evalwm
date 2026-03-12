@@ -284,7 +284,6 @@ impl WindowManager {
                     .seats
                     .get_mut(&seat_proxy.id())
                     .expect("Seat {seat_proxy.id()} not found");
-                seat.interacted = Some(window.proxy.clone());
                 seat.pointer_move(window);
             }
             if let Some(seat_proxy) = window.pointer_resize_requested.take() {
@@ -292,7 +291,6 @@ impl WindowManager {
                     .seats
                     .get_mut(&seat_proxy.id())
                     .expect("Seat {seat_proxy.id()} not found");
-                seat.interacted = Some(window.proxy.clone());
                 seat.pointer_resize(window, window.pointer_resize_requested_edges);
             }
         }
@@ -305,14 +303,16 @@ impl WindowManager {
             } else {
                 match seat.interacted.take() {
                     Some(window_proxy) => {
-                        let window = self
+                        let i = self
                             .windows
                             .iter()
-                            .find(|window| window.proxy == window_proxy)
+                            .position(|window| window.proxy == window_proxy)
                             .expect("Interacted window {window.proxy.id()} not found");
-                        seat.focus(window);
+                        let window = self.windows.remove(i).unwrap();
+                        self.windows.push_back(window);
+                        seat.focus(self.windows.back().unwrap());
                     }
-                    None => seat.focus(self.windows.iter().last().unwrap()),
+                    None => seat.focus(self.windows.back().unwrap()),
                 }
             }
             seat.do_action(&mut self.windows);
@@ -492,6 +492,7 @@ impl Seat {
     }
 
     fn pointer_move(&mut self, window: &Window) {
+        self.interacted = Some(window.proxy.clone());
         self.proxy.op_start_pointer();
         self.op = SeatOp::Move {
             window_proxy: window.proxy.clone(),
@@ -503,6 +504,7 @@ impl Seat {
     }
 
     fn pointer_resize(&mut self, window: &Window, edges: Edges) {
+        self.interacted = Some(window.proxy.clone());
         self.proxy.op_start_pointer();
         self.op = SeatOp::Resize {
             window_proxy: window.proxy.clone(),
