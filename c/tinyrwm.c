@@ -412,6 +412,7 @@ static void seat_pointer_move(struct Seat *seat, struct Window *window) {
 
 static void seat_pointer_resize(struct Seat *seat, struct Window *window, uint32_t edges) {
 	seat_focus(seat, window);
+    river_window_v1_inform_resize_start(window->obj);
 	river_seat_v1_op_start_pointer(seat->obj);
 	seat->op = SEAT_OP_RESIZE;
 	seat->op_window = window;
