@@ -4,42 +4,37 @@ use std::fmt::Debug;
 use wayland_backend::client::ObjectId;
 use wayland_client::{protocol::wl_registry, Connection, Dispatch, Proxy, QueueHandle};
 
-use crate::river_window_management::river_node_v1::RiverNodeV1;
-use crate::river_window_management::{
+use crate::river::{
+    river_node_v1::RiverNodeV1,
     river_output_v1::RiverOutputV1,
     river_pointer_binding_v1::RiverPointerBindingV1,
     river_seat_v1::{Modifiers, RiverSeatV1},
     river_window_manager_v1::RiverWindowManagerV1,
     river_window_v1::{Edges, RiverWindowV1},
+    river_xkb_binding_v1::RiverXkbBindingV1,
+    river_xkb_bindings_v1::RiverXkbBindingsV1,
 };
-use crate::river_xkb_bindings::{
-    river_xkb_binding_v1::RiverXkbBindingV1, river_xkb_bindings_v1::RiverXkbBindingsV1,
-};
 
-pub mod river_window_management {
-    use wayland_client;
-    use wayland_client::protocol::*;
+mod river {
+    pub extern crate wayland_client;
+    pub use wayland_client::protocol::*;
 
-    pub mod __interfaces {
-        use wayland_client::protocol::__interfaces::*;
-        wayland_scanner::generate_interfaces!("protocol/river-window-management-v1.xml");
+    mod interfaces {
+        pub(super) mod rwm {
+            pub use wayland_client::protocol::__interfaces::*;
+            wayland_scanner::generate_interfaces!("./protocol/river-window-management-v1.xml");
+        }
+
+        pub(super) mod rxkb {
+            use super::rwm::*;
+            wayland_scanner::generate_interfaces!("./protocol/river-xkb-bindings-v1.xml");
+        }
     }
-    use self::__interfaces::*;
 
-    wayland_scanner::generate_client_code!("protocol/river-window-management-v1.xml");
-}
-
-pub mod river_xkb_bindings {
-    use crate::river_window_management::*;
-    use wayland_client;
-
-    pub mod __interfaces {
-        use crate::river_window_management::__interfaces::*;
-        wayland_scanner::generate_interfaces!("protocol/river-xkb-bindings-v1.xml");
-    }
-    use self::__interfaces::*;
-
-    wayland_scanner::generate_client_code!("protocol/river-xkb-bindings-v1.xml");
+    use self::interfaces::rwm::*;
+    use self::interfaces::rxkb::*;
+    wayland_scanner::generate_client_code!("./protocol/river-window-management-v1.xml");
+    wayland_scanner::generate_client_code!("./protocol/river-xkb-bindings-v1.xml");
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -445,10 +440,9 @@ impl Seat {
         self.op = SeatOp::None;
     }
 
-
     fn op_manage(&mut self) {
         match &self.op {
-            SeatOp::None | SeatOp::Move{ .. } => {}
+            SeatOp::None | SeatOp::Move { .. } => {}
             SeatOp::Resize {
                 window_proxy,
                 start_width,
@@ -580,7 +574,7 @@ impl Dispatch<RiverWindowManagerV1, ()> for AppData {
         _conn: &Connection,
         qh: &QueueHandle<Self>,
     ) {
-        use river_window_management::river_window_manager_v1::Event;
+        use river::river_window_manager_v1::Event;
         match event {
             Event::Unavailable => {
                 eprintln!("Error: Another WM is already running");
@@ -608,9 +602,9 @@ impl Dispatch<RiverWindowManagerV1, ()> for AppData {
     }
 
     wayland_client::event_created_child!(AppData, RiverWindowManagerV1, [
-        river_window_management::river_window_manager_v1::EVT_WINDOW_OPCODE => (RiverWindowV1, ()),
-        river_window_management::river_window_manager_v1::EVT_OUTPUT_OPCODE => (RiverOutputV1, ()),
-        river_window_management::river_window_manager_v1::EVT_SEAT_OPCODE => (RiverSeatV1, ())
+        river::river_window_manager_v1::EVT_WINDOW_OPCODE => (RiverWindowV1, ()),
+        river::river_window_manager_v1::EVT_OUTPUT_OPCODE => (RiverOutputV1, ()),
+        river::river_window_manager_v1::EVT_SEAT_OPCODE => (RiverSeatV1, ())
     ]);
 }
 
@@ -623,7 +617,7 @@ impl Dispatch<RiverWindowV1, ()> for AppData {
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
-        use river_window_management::river_window_v1::Event;
+        use river::river_window_v1::Event;
         let window = match state.wm.windows.iter_mut().find(|o| &o.proxy == proxy) {
             Some(window) => window,
             None => return,
@@ -668,7 +662,7 @@ impl Dispatch<RiverOutputV1, ()> for AppData {
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
-        use river_window_management::river_output_v1::Event;
+        use river::river_output_v1::Event;
         let output = state
             .wm
             .outputs
@@ -695,7 +689,7 @@ impl Dispatch<RiverSeatV1, ()> for AppData {
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
-        use river_window_management::river_seat_v1::Event;
+        use river::river_seat_v1::Event;
         let seat = state
             .wm
             .seats
@@ -726,7 +720,7 @@ impl Dispatch<RiverXkbBindingV1, ObjectId> for AppData {
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
-        use river_xkb_bindings::river_xkb_binding_v1::Event;
+        use river::river_xkb_binding_v1::Event;
         let seat = state.wm.seats.get_mut(data).expect("Seat {data} not found");
         let binding = seat
             .xkb_bindings
@@ -749,7 +743,7 @@ impl Dispatch<RiverPointerBindingV1, ObjectId> for AppData {
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
-        use river_window_management::river_pointer_binding_v1::Event;
+        use river::river_pointer_binding_v1::Event;
         let seat = state.wm.seats.get_mut(data).expect("Seat {data} not found");
         let binding = seat
             .pointer_bindings
