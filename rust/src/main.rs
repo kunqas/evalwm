@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: © 2026 Julian Andrews
+// SPDX-License-Identifier: 0BSD
+
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Debug;
 

@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: © 2026 Julian Andrews
+SPDX-License-Identifier: 0BSD
+-->
+
 # tinyrwm.rust
 
 Tiny river window manager implemented in Rust.
