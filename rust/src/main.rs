@@ -2,7 +2,7 @@ use std::collections::{HashMap, VecDeque};
 use std::fmt::Debug;
 
 use wayland_backend::client::ObjectId;
-use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, protocol::wl_registry};
+use wayland_client::{protocol::wl_registry, Connection, Dispatch, Proxy, QueueHandle};
 
 use crate::river_window_management::river_node_v1::RiverNodeV1;
 use crate::river_window_management::{
@@ -298,23 +298,16 @@ impl WindowManager {
 
     fn manage_seats(&mut self) {
         for seat in self.seats.values_mut() {
-            if self.windows.is_empty() {
-                seat.proxy.clear_focus();
-            } else {
-                match seat.interacted.take() {
-                    Some(window_proxy) => {
-                        let i = self
-                            .windows
-                            .iter()
-                            .position(|window| window.proxy == window_proxy)
-                            .expect("Interacted window {window.proxy.id()} not found");
-                        let window = self.windows.remove(i).unwrap();
-                        self.windows.push_back(window);
-                        seat.focus(self.windows.back().unwrap());
-                    }
-                    None => seat.focus(self.windows.back().unwrap()),
-                }
+            if let Some(window_proxy) = seat.interacted.take() {
+                let i = self
+                    .windows
+                    .iter()
+                    .position(|window| window.proxy == window_proxy)
+                    .expect("Interacted window {window.proxy.id()} not found");
+                let window = self.windows.remove(i).unwrap();
+                self.windows.push_back(window);
             }
+            seat.focus_top(&self.windows);
             seat.do_action(&mut self.windows);
             seat.do_op();
         }
@@ -417,9 +410,7 @@ impl Seat {
             }
             Action::FocusNext => {
                 windows.rotate_left(1);
-                if let Some(window) = windows.back() {
-                    self.focus(window);
-                }
+                self.focus_top(windows);
             }
             Action::Move => {
                 if let (Some(window_proxy), SeatOp::None) = (self.hovered.as_ref(), &self.op) {
@@ -485,10 +476,18 @@ impl Seat {
         self.op_release = false;
     }
 
-    fn focus(&mut self, window: &Window) {
-        self.proxy.focus_window(&window.proxy);
-        window.node.place_top();
-        self.focused = Some(window.proxy.clone());
+    fn focus_top(&mut self, windows: &VecDeque<Window>) {
+        match windows.back() {
+            Some(window) => {
+                self.proxy.focus_window(&window.proxy);
+                window.node.place_top();
+                self.focused = Some(window.proxy.clone());
+            }
+            None => {
+                self.proxy.clear_focus();
+                self.focused = None;
+            }
+        }
     }
 
     fn pointer_move(&mut self, window: &Window) {
