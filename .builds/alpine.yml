@@ -7,6 +7,7 @@ submitter:
 
 image: alpine/edge
 packages:
+  - cargo
   - go
   - libxkbcommon-dev
   - meson
@@ -27,3 +28,6 @@ tasks:
   - go: |
       cd tinyrwm/go
       go build
+  - rust: |
+      cd tinyrwm/rust
+      cargo build

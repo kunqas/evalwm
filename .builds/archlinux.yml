@@ -7,6 +7,7 @@ submitter:
 
 image: archlinux
 packages:
+  - cargo
   - go
   - meson
   - ninja
@@ -27,3 +28,6 @@ tasks:
   - go: |
       cd tinyrwm/go
       go build
+  - rust: |
+      cd tinyrwm/rust
+      cargo build
