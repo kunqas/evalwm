@@ -48,6 +48,7 @@ enum Action {
     FocusNext,
     Move,
     Resize,
+    Exit,
 }
 
 #[derive(Debug, Clone)]
@@ -145,7 +146,7 @@ impl WindowManager {
         self.init_new_windows();
         self.init_new_seats(river_xkb, qh);
         self.manage_windows();
-        self.manage_seats();
+        self.manage_seats(proxy);
         proxy.manage_finish();
     }
 
@@ -256,6 +257,7 @@ impl WindowManager {
         const SPACE: u32 = 0x20;
         const N: u32 = 0x6e;
         const Q: u32 = 0x71;
+        const ESC: u32 = 0xff1b;
         // See linux/input-event-codes.h
         const BTN_LEFT: u32 = 0x110;
         const BTN_RIGHT: u32 = 0x111;
@@ -266,6 +268,7 @@ impl WindowManager {
                 seat.create_xkb_binding(river_xkb, qh, mods, SPACE, Action::SpawnFoot);
                 seat.create_xkb_binding(river_xkb, qh, mods, Q, Action::Close);
                 seat.create_xkb_binding(river_xkb, qh, mods, N, Action::FocusNext);
+                seat.create_xkb_binding(river_xkb, qh, mods, ESC, Action::Exit);
                 seat.create_pointer_binding(qh, mods, BTN_LEFT, Action::Move);
                 seat.create_pointer_binding(qh, mods, BTN_RIGHT, Action::Resize);
                 seat.new = false;
@@ -292,7 +295,7 @@ impl WindowManager {
         }
     }
 
-    fn manage_seats(&mut self) {
+    fn manage_seats(&mut self, wm_proxy: &RiverWindowManagerV1) {
         for seat in self.seats.values_mut() {
             if let Some(window_proxy) = seat.interacted.take() {
                 let i = self
@@ -304,7 +307,7 @@ impl WindowManager {
                 self.windows.push_back(window);
             }
             seat.focus_top(&self.windows);
-            seat.do_action(&mut self.windows);
+            seat.do_action(&mut self.windows, wm_proxy);
             if seat.op_release {
                 seat.op_end();
                 seat.op_release = false;
@@ -397,7 +400,7 @@ impl Seat {
         self.pointer_bindings.insert(binding.proxy.id(), binding);
     }
 
-    fn do_action(&mut self, windows: &mut VecDeque<Window>) {
+    fn do_action(&mut self, windows: &mut VecDeque<Window>, wm_proxy: &RiverWindowManagerV1) {
         match self.pending_action {
             Action::None => {}
             Action::SpawnFoot => match std::process::Command::new("foot").spawn() {
@@ -431,6 +434,7 @@ impl Seat {
                     self.pointer_resize(window, Edges::Bottom.union(Edges::Right));
                 }
             }
+            Action::Exit => wm_proxy.exit_session(),
         }
         self.pending_action = Action::None;
     }
@@ -529,7 +533,7 @@ impl Dispatch<wl_registry::WlRegistry, ()> for AppData {
             version,
         } = event
         {
-            const RIVER_WINDOW_MANAGER_V1_VERSION: u32 = 2;
+            const RIVER_WINDOW_MANAGER_V1_VERSION: u32 = 4;
             const RIVER_XKB_BINDINGS_V1_VERSION: u32 = 1;
             match interface.as_str() {
                 "river_window_manager_v1" => {
@@ -652,6 +656,8 @@ impl Dispatch<RiverWindowV1, ()> for AppData {
             Event::ExitFullscreenRequested => {}
             Event::MinimizeRequested => {}
             Event::UnreliablePid { unreliable_pid: _ } => {}
+            Event::PresentationHint { .. } => {}
+            Event::Identifier { .. } => {}
         }
     }
 }
