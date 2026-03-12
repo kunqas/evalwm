@@ -218,8 +218,7 @@ impl WindowManager {
                         | SeatOp::Resize { window_proxy, .. } = &seat.op
                         {
                             if window_proxy == &window.proxy {
-                                seat.proxy.op_end();
-                                seat.op = SeatOp::None;
+                                seat.op_end();
                             }
                         }
                     }
@@ -306,7 +305,12 @@ impl WindowManager {
             }
             seat.focus_top(&self.windows);
             seat.do_action(&mut self.windows);
-            seat.do_op();
+            if seat.op_release {
+                seat.op_end();
+                seat.op_release = false;
+            } else {
+                seat.op_manage();
+            }
         }
     }
 }
@@ -431,16 +435,18 @@ impl Seat {
         self.pending_action = Action::None;
     }
 
-    fn do_op(&mut self) {
-        let op = self.op.clone();
-        match op {
-            SeatOp::None => {}
-            SeatOp::Move { .. } => {
-                if self.op_release {
-                    self.proxy.op_end();
-                    self.op = SeatOp::None;
-                }
-            }
+    fn op_end(&mut self) {
+        if let SeatOp::Resize { window_proxy, .. } = &self.op {
+            window_proxy.inform_resize_end();
+        }
+        self.proxy.op_end();
+        self.op = SeatOp::None;
+    }
+
+
+    fn op_manage(&mut self) {
+        match &self.op {
+            SeatOp::None | SeatOp::Move{ .. } => {}
             SeatOp::Resize {
                 window_proxy,
                 start_width,
@@ -448,12 +454,7 @@ impl Seat {
                 edges,
                 ..
             } => {
-                if self.op_release {
-                    window_proxy.inform_resize_end();
-                    self.proxy.op_end();
-                    self.op = SeatOp::None;
-                }
-                let (mut width, mut height) = (start_width, start_height);
+                let (mut width, mut height) = (*start_width, *start_height);
                 if edges.contains(Edges::Left) {
                     width -= self.op_dx;
                 }
@@ -466,11 +467,9 @@ impl Seat {
                 if edges.contains(Edges::Bottom) {
                     height += self.op_dy;
                 }
-
                 window_proxy.propose_dimensions(width, height);
             }
         }
-        self.op_release = false;
     }
 
     fn focus_top(&mut self, windows: &VecDeque<Window>) {
@@ -502,6 +501,7 @@ impl Seat {
     fn pointer_resize(&mut self, window: &Window, edges: Edges) {
         self.interacted = Some(window.proxy.clone());
         self.proxy.op_start_pointer();
+        window.proxy.inform_resize_start();
         self.op = SeatOp::Resize {
             window_proxy: window.proxy.clone(),
             start_x: window.x,
