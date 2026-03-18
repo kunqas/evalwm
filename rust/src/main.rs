@@ -403,7 +403,12 @@ impl Seat {
     fn do_action(&mut self, windows: &mut VecDeque<Window>, wm_proxy: &RiverWindowManagerV1) {
         match self.pending_action {
             Action::None => {}
-            Action::SpawnFoot => match std::process::Command::new("foot").spawn() {
+            // Don't pass WAYLAND_DEBUG on to children, the added noise makes
+            // debugging the window manager itself impractical.
+            Action::SpawnFoot => match std::process::Command::new("foot")
+                .env_remove("WAYLAND_DEBUG")
+                .spawn()
+            {
                 Ok(_) => {}
                 Err(e) => eprintln!("Failed to spawn foot: {e}"),
             },
