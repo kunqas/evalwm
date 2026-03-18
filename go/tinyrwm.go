@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"os/exec"
 	"slices"
 
@@ -557,6 +558,11 @@ func run(ctx context.Context) (err error) {
 			err = cerr
 		}
 	}()
+
+	// Don't pass WAYLAND_DEBUG on to children, the added noise makes
+	// debugging the window manager itself impractical.
+	// It only matters if it's set when the display is created.
+	os.Unsetenv("WAYLAND_DEBUG");
 
 	display := proto.As[proto.WlDisplay](conn.Init(proto.Interfaces))
 
