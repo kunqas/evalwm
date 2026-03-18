@@ -301,7 +301,7 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 		spaceSym = 0x0020
 		nSym     = 0x006e
 		qSym     = 0x0071
-        escSym   = 0xff1b
+		escSym   = 0xff1b
 
 		leftButton  = 0x110
 		rightButton = 0x111
@@ -330,7 +330,7 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 			}
 		}),
 		NewXkbBinding(seat, escSym, super, func() {
-        	seat.WM.WindowManagerV1.ExitSession()
+			seat.WM.WindowManagerV1.ExitSession()
 		}),
 	}
 
@@ -562,7 +562,7 @@ func run(ctx context.Context) (err error) {
 	// Don't pass WAYLAND_DEBUG on to children, the added noise makes
 	// debugging the window manager itself impractical.
 	// It only matters if it's set when the display is created.
-	os.Unsetenv("WAYLAND_DEBUG");
+	os.Unsetenv("WAYLAND_DEBUG")
 
 	display := proto.As[proto.WlDisplay](conn.Init(proto.Interfaces))
 
