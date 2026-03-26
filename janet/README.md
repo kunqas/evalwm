@@ -10,20 +10,29 @@ Tiny river window manager implemented in [Janet](https://janet-lang.org).
 ## Dependencies
 
 System dependencies:
-- janet
+- janet 1.38.0 or newer
 - libwayland 1.25.0 or newer
 - libxkbcommon
 
-Install [janet-pm (part of spork)](https://github.com/janet-lang/spork).
+Install [spork](https://github.com/janet-lang/spork), which includes `janet-pm`.
+I recommend setting `$JANET_PATH` to e.g. `~/.local/janet` in your shell `.profile`
+if you do not what to install spork system-wide using root privileges.
 
-Optionally create and activate a virtual environment with
+```
+git clone https://github.com/janet-lang/spork
+cd spork
+janet --install .
+```
+
+Optionally, create and activate a virtual environment with:
 
 ```
 janet-pm env venv
 source ./venv/bin/activate
 ```
 
-Fetch janet dependencies with:
+Fetch and build janet dependencies with:
+
 ```
 janet-pm deps
 ```
