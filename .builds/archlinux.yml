@@ -27,7 +27,12 @@ tasks:
       ninja -C build
   - go: |
       cd tinyrwm/go
-      go build
+      go generate ./internal/proto
+      if ! git diff --quiet ./internal/proto; then
+        echo "Generated protocol code is stale; regenerate it with `go generate ./internal/proto`"
+        exit 1
+      fi
+      go build -o tinyrwm
   - rust: |
       cd tinyrwm/rust
       cargo build
