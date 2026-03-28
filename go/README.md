@@ -21,6 +21,6 @@ generated based on the xml files in the [./protocol](./protocol) directory.
 It can be regenerated with:
 
 ```sh
-go generate internal/proto/proto.go
+go generate ./internal/proto
 ```
 
