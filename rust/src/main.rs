@@ -282,14 +282,14 @@ impl WindowManager {
                 let seat = self
                     .seats
                     .get_mut(&seat_proxy.id())
-                    .expect("Seat {seat_proxy.id()} not found");
+                    .expect("Seat not found");
                 seat.pointer_move(window);
             }
             if let Some(seat_proxy) = window.pointer_resize_requested.take() {
                 let seat = self
                     .seats
                     .get_mut(&seat_proxy.id())
-                    .expect("Seat {seat_proxy.id()} not found");
+                    .expect("Seat not found");
                 seat.pointer_resize(window, window.pointer_resize_requested_edges);
             }
         }
@@ -302,7 +302,7 @@ impl WindowManager {
                     .windows
                     .iter()
                     .position(|window| window.proxy == window_proxy)
-                    .expect("Interacted window {window.proxy.id()} not found");
+                    .expect("Interacted window not found");
                 let window = self.windows.remove(i).unwrap();
                 self.windows.push_back(window);
             }
@@ -426,7 +426,7 @@ impl Seat {
                     let window = windows
                         .iter()
                         .find(|window| &window.proxy == window_proxy)
-                        .expect("Hovered window {window.proxy.id()} not found");
+                        .expect("Hovered window not found");
                     self.pointer_move(window);
                 }
             }
@@ -435,7 +435,7 @@ impl Seat {
                     let window = windows
                         .iter()
                         .find(|window| &window.proxy == window_proxy)
-                        .expect("Hovered window {window.proxy.id()} not found");
+                        .expect("Hovered window not found");
                     self.pointer_resize(window, Edges::Bottom.union(Edges::Right));
                 }
             }
@@ -650,9 +650,8 @@ impl Dispatch<RiverWindowV1, ()> for AppData {
             Event::PointerMoveRequested { seat } => window.pointer_move_requested = Some(seat),
             Event::PointerResizeRequested { seat, edges } => {
                 window.pointer_resize_requested = Some(seat);
-                window.pointer_resize_requested_edges = edges
-                    .into_result()
-                    .expect("Invalid edges for resize: {edges}");
+                window.pointer_resize_requested_edges =
+                    edges.into_result().expect("Invalid edges for resize");
             }
             Event::ShowWindowMenuRequested { x: _, y: _ } => {}
             Event::MaximizeRequested => {}
@@ -681,7 +680,7 @@ impl Dispatch<RiverOutputV1, ()> for AppData {
             .wm
             .outputs
             .get_mut(&proxy.id())
-            .expect("Output {proxy.id()} not found");
+            .expect("Output not found");
         match event {
             Event::Removed => output.removed = true,
             Event::WlOutput { name: _ } => {}
@@ -704,11 +703,7 @@ impl Dispatch<RiverSeatV1, ()> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river::river_seat_v1::Event;
-        let seat = state
-            .wm
-            .seats
-            .get_mut(&proxy.id())
-            .expect("Seat {proxy.id()} not found");
+        let seat = state.wm.seats.get_mut(&proxy.id()).expect("Seat not found");
         match event {
             Event::Removed => seat.removed = true,
             Event::WlSeat { name: _ } => {}
@@ -735,11 +730,11 @@ impl Dispatch<RiverXkbBindingV1, ObjectId> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river::river_xkb_binding_v1::Event;
-        let seat = state.wm.seats.get_mut(data).expect("Seat {data} not found");
+        let seat = state.wm.seats.get_mut(data).expect("Seat not found");
         let binding = seat
             .xkb_bindings
             .get(&proxy.id())
-            .expect("xkb_binding {proxy.id()} not found");
+            .expect("xkb_binding not found");
         match event {
             Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
@@ -758,11 +753,11 @@ impl Dispatch<RiverPointerBindingV1, ObjectId> for AppData {
         _qh: &QueueHandle<Self>,
     ) {
         use river::river_pointer_binding_v1::Event;
-        let seat = state.wm.seats.get_mut(data).expect("Seat {data} not found");
+        let seat = state.wm.seats.get_mut(data).expect("Seat not found");
         let binding = seat
             .pointer_bindings
             .get(&proxy.id())
-            .expect("xkb_binding {proxy.id()} not found");
+            .expect("xkb_binding not found");
         match event {
             Event::Pressed => seat.pending_action = binding.action,
             Event::Released => {}
