@@ -1,0 +1,13 @@
+This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm bindings. Wayland objects are wrapped with GOOPS, and things to do at manage stored in a queue.
+
+Packages for river 0.4.1 are provided in the manifest.scm file. 
+
+You need to generate guile bindings for the river protocol by doing:
+
+./development/bind_protocols.sh
+
+Then you can run guile tinyrwm:
+
+guix shell -m manifest.scm -- river -C ./tinyrwm.scm
+
+Suggestions for improvements are welcome :-)
