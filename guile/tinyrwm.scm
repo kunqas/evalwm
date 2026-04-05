@@ -13,7 +13,6 @@
              (srfi srfi-1)
              (srfi srfi-2)
              (srfi srfi-9)
-             (srfi srfi-26)
              (wayland-scm client)
              (wayland-scm protocols river-window-management-v1)
              (wayland-scm protocols river-xkb-bindings-v1)
