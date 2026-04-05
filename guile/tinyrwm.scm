@@ -48,12 +48,6 @@
 (define OPERATION-TYPE-MOVE 0)
 (define OPERATION-TYPE-RESIZE 1)
 
-(define OPERATION-EDGE-NONE 0)
-(define OPERATION-EDGE-TOP 1)
-(define OPERATION-EDGE-BOTTOM 2)
-(define OPERATION-EDGE-LEFT 4)
-(define OPERATION-EDGE-RIGHT 8)
-
 (define KSPACE #x20)
 (define KESC #xff1b)
 (define KQ #x71)
@@ -97,8 +91,8 @@
                                     (pointer-resize
                                      ,seat
                                      window
-                                     (+ OPERATION-EDGE-BOTTOM
-                                        OPERATION-EDGE-RIGHT))))))))
+                                     (+ RIVER-WINDOW-V1-EDGES-BOTTOM
+                                        RIVER-WINDOW-V1-EDGES-RIGHT))))))))
 
 ;;; Type declarations
 (define-record-type <seat-operation>
@@ -203,20 +197,20 @@
       (let* ((edges (seat-operation-edges operation))
              (w (max 1
                      (cond
-                      ((bit-set? OPERATION-EDGE-LEFT edges)
+                      ((bit-set? RIVER-WINDOW-V1-EDGES-LEFT edges)
                        (- (seat-operation-start-w operation)
                           (seat-operation-dx operation)))
-                      ((bit-set? OPERATION-EDGE-RIGHT edges)
+                      ((bit-set? RIVER-WINDOW-V1-EDGES-RIGHT edges)
                        (+ (seat-operation-start-w operation)
                           (seat-operation-dx operation)))
                       (else (seat-operation-start-w operation)))))
              (h (max 1
                      (cond
-                      ((bit-set? OPERATION-EDGE-TOP
+                      ((bit-set? RIVER-WINDOW-V1-EDGES-TOP
                                  edges)
                        (- (seat-operation-start-h operation)
                           (seat-operation-dy operation)))
-                      ((bit-set? OPERATION-EDGE-BOTTOM
+                      ((bit-set? RIVER-WINDOW-V1-EDGES-BOTTOM
                                  edges)
                        (+ (seat-operation-start-h operation)
                           (seat-operation-dy operation)))
@@ -238,13 +232,13 @@
                          (seat-operation-dy operation))))
        ((equal? (seat-operation-type operation) OPERATION-TYPE-RESIZE)
         (set-position window
-                      (if (bit-set? OPERATION-EDGE-LEFT
+                      (if (bit-set? RIVER-WINDOW-V1-EDGES-LEFT
                                     (seat-operation-edges operation))
                           (+ (seat-operation-start-x operation)
                              (- (seat-operation-start-w operation)
                                 (width window)))
                           (seat-operation-start-x operation))
-                      (if (bit-set? OPERATION-EDGE-TOP
+                      (if (bit-set? RIVER-WINDOW-V1-EDGES-TOP
                                     (seat-operation-edges operation))
                           (+ (seat-operation-start-y operation)
                              (- (seat-operation-start-h operation)
