@@ -168,13 +168,9 @@
                     #:getter pointer-bindings))
 
 (define-method (destroy (seat <seat>))
-  (for-each (lambda (xkb-binding)
-              (river-xkb-binding-v1-destroy
-               xkb-binding))
+  (for-each river-xkb-binding-v1-destroy
             (xkb-bindings seat))
-  (for-each (lambda (pointer-binding)
-              (river-pointer-binding-v1-destroy
-               pointer-binding))
+  (for-each river-pointer-binding-v1-destroy
             (pointer-bindings seat))
   (river-seat-v1-destroy (proxy seat))
   (next-method))
@@ -186,7 +182,7 @@
   
   (and-let* ((operation (hashq-ref *seat-operations* seat-proxy))
              (window (seat-operation-window operation))
-             (end-operation (lambda _
+             (end-operation (lambda ()
                               (river-seat-v1-op-end seat-proxy)
                               (hashq-set! *seat-operations* seat-proxy #f))))
     (cond
