@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: © 2026 Isaac Freund
 // SPDX-License-Identifier: 0BSD
 
+#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -675,6 +676,9 @@ int main(void) {
 	// Avoid passing WAYLAND_DEBUG on to our children.
 	// It only matters if it's set when the display is created.
 	unsetenv("WAYLAND_DEBUG");
+
+	// Ensure children are automatically reaped.
+	signal(SIGCHLD, SIG_IGN);
 
 	struct wl_registry *registry = wl_display_get_registry(display);
 	wl_registry_add_listener(registry, &registry_listener, NULL);
