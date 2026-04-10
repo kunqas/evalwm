@@ -16,6 +16,7 @@ guix shell -m manifest.scm -- river -C ./tinyrwm.scm
 
 * Thing to fix
 ** Infrastructure
+- Add Makefile for noin Guix users.
 - Update Guix river to 0.4 (currently blocks on libxkbcommon) so we don't have to package it.
 - Make the Guix guile-wayland-scm package include the scanner, so we do not have to bundle it.
 - Make a guile-river-protocols package for Guix, containing all the river protocols bound for guile.
