@@ -223,13 +223,13 @@
              (window (seat-operation-window operation)))
     (when (and operation window)
       (cond
-       ((equal? (seat-operation-type operation) OPERATION-TYPE-MOVE)
+       ((eqv? (seat-operation-type operation) OPERATION-TYPE-MOVE)
         (set-position window
                       (+ (seat-operation-start-x operation)
                          (seat-operation-dx operation))
                       (+ (seat-operation-start-y operation)
                          (seat-operation-dy operation))))
-       ((equal? (seat-operation-type operation) OPERATION-TYPE-RESIZE)
+       ((eqv? (seat-operation-type operation) OPERATION-TYPE-RESIZE)
         (set-position window
                       (if (bit-set? RIVER-WINDOW-V1-EDGES-LEFT
                                     (seat-operation-edges operation))
