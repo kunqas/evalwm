@@ -1,5 +1,6 @@
 ;;; This is modified from GNU Guix, and retains the GPL license,
 ;;; SPDX-License-Identifier: GPL-3.0-or-later
+;;; SPDX-FileCopyrightText: Guix authors
 ;;; <http://www.gnu.org/licenses/>
 
 (use-modules (gnu packages bison)
@@ -32,83 +33,6 @@
    (propagated-inputs (modify-inputs (package-propagated-inputs wlroots)
                           (prepend xcb-util-renderutil)))))
 
-(define-public libxkbcommon-for-river-0.4
-  (package
-    (name "libxkbcommon")
-    (version "1.13.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/xkbcommon/libxkbcommon")
-                     (commit (string-append "xkbcommon-" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1440s6w7m7xpxw44d3x9wyn5wy4wxdx33idvklxkhp9irnq32jy1"))))
-    (outputs '("out" "doc"))
-    (build-system meson-build-system)
-    (inputs
-     (list libx11
-           libxcb
-           libxml2
-           wayland
-           wayland-protocols
-           xkeyboard-config))
-    (native-inputs
-     (append
-      (list bison
-            doxygen
-            pkg-config
-            python
-            ;; For tests.
-            setxkbmap
-            ;; wayland-scanner is required at build time.
-            wayland
-            ;; Xvfb for tests.
-            xorg-server-for-tests
-            ;; xkbcomp for tests.
-            xkbcomp)
-      (if (%current-target-system)
-          (list pkg-config-for-build)
-          '())))
-    (arguments
-     (list
-      #:configure-flags
-      #~(list (string-append "-Dxkb-config-root="
-                             (search-input-directory
-                              %build-inputs "share/X11/xkb"))
-              (string-append "-Dx-locale-root="
-                             (search-input-directory
-                              %build-inputs "share/X11/locale"))
-              "-Denable-docs=true")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'move-doc
-            (lambda _
-              (let ((old (string-append #$output "/share/doc"))
-                    (new (string-append #$output:doc "/share/doc")))
-                (mkdir-p (dirname new))
-                (rename-file old new))))
-          (add-after 'install 'symlink-pc
-            ;; in Requires.private of xkbregistry.pc
-            ;; XXX: Symlink libxml-2.0.pc in order to avoid putting
-            ;; libxml2 as a propagated input.
-            (lambda _
-              (let ((stem "/lib/pkgconfig/libxml-2.0.pc"))
-                (symlink (string-append #$(this-package-input "libxml2") stem)
-                         (string-append #$output stem))))))))
-    (home-page "https://xkbcommon.org/")
-    (synopsis "Library to handle keyboard descriptions")
-    (description "Xkbcommon is a library to handle keyboard descriptions,
-including loading them from disk, parsing them and handling their
-state.  It is mainly meant for client toolkits, window systems, and other
-system applications; currently that includes Wayland, kmscon, GTK+, Qt,
-Clutter, and more.  Despite the name, it is not currently used by anything
-X11 (yet).")
-    (license (x11-style "file://COPYING"
-                        "See 'COPYING' in the distribution."))
-    (properties '((cpe-name . "xkbcommon")))))
-
 (define-public zig-xkbcommon-for-river-0.4
   (let ((commit "2f3ecd857b")
         (revision "2"))
@@ -128,7 +52,7 @@ X11 (yet).")
       (arguments (list #:zig zig-0.15
                        #:skip-build? #t
                        ))
-      (propagated-inputs (list libxkbcommon-for-river-0.4))
+      (propagated-inputs (list libxkbcommon))
       (synopsis "Zig bindings for libxkbcommon")
       (description "This package provides Zig bindings for @code{libxkbcommon}.")
       (home-page "https://codeberg.org/ifreund/zig-xkbcommon")
