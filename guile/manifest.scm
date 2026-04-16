@@ -1,4 +1,5 @@
 ;;; This is modified from GNU Guix, and retains the GPL license,
+;;; SPDX-License-Identifier: GPL-3.0-or-later
 ;;; <http://www.gnu.org/licenses/>
 
 (use-modules (gnu packages bison)

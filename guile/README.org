@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Tor-björn Claesson
+# SPDX-FileCopyrightText: 0BSD
+
 This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm bindings. Wayland objects are wrapped with GOOPS, and things to do at manage stored in a queue.
 
 Suggestions for improvements are welcome :-)

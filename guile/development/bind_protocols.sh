@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# SPDX-FileCopyrightText: 2026 Tor-björn Claesson (tclaesson@gmail.com)
+# SPDX-License-Identifier: 0BSD
+
 mkdir -p wayland-scm/protocols
 
 for i in ./protocol/*;
