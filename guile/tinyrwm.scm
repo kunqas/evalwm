@@ -78,11 +78,11 @@
     (,KN ,MOD4
          (lambda (seat)
            (enqueue
-                 (unless (null? *window-list*)
-                    (set! *window-list*
-                          (append (cdr *window-list*)
-                                  (list (car *window-list*))))
-                    (focus seat (car *window-list*))))))))
+            (unless (null? *window-list*)
+              (set! *window-list*
+                    (append (cdr *window-list*)
+                            (list (car *window-list*))))
+              (focus seat (car *window-list*))))))))
 
 (define *pointer-bindings*
   `((,LEFT-MOUSE-BUTTON ,MOD4
