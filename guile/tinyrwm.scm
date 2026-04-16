@@ -12,7 +12,6 @@
              (oop goops)
              (srfi srfi-1)
              (srfi srfi-2)
-             (srfi srfi-9)
              (srfi srfi-26)
              (wayland-scm client)
              (wayland-scm protocols river-window-management-v1)
@@ -42,9 +41,6 @@
 (define LEFT-MOUSE-BUTTON #x110)
 (define RIGHT-MOUSE-BUTTON #x111)
 
-(define OPERATION-TYPE-MOVE 0)
-(define OPERATION-TYPE-RESIZE 1)
-
 (define KSPACE #x20)
 (define KESC #xff1b)
 (define KQ #x71)
@@ -59,6 +55,7 @@
   (find (cut is-a? <> <seat>)
         (hash-map->list (lambda (key value) value) *objects*)))
 
+;;; Key and pointer-bindings
 (define *key-bindings*
   `((,KESC ,MOD4
            (lambda (seat)
@@ -100,37 +97,29 @@
                                         RIVER-WINDOW-V1-EDGES-RIGHT))))))))
 
 ;;; Type declarations
-(define-record-type <seat-operation>
-  (make-seat-operation type
-                       window
-                       edges
-                       start-x
-                       start-y
-                       start-w
-                       start-h
-                       dx
-                       dy)
-  seat-operation?
-  (type seat-operation-type set-seat-operation-type!)
-  (window seat-operation-window set-seat-operation-window!)
-  (edges seat-operation-edges set-seat-operation-edges!)
-  (start-x seat-operation-start-x set-seat-operation-start-x!)
-  (start-y seat-operation-start-y set-seat-operation-start-y!)
-  (start-w seat-operation-start-w set-seat-operation-start-w!)
-  (start-h seat-operation-start-h set-seat-operation-start-h!)
-  (dx seat-operation-dx set-seat-operation-dx!)
-  (dy seat-operation-dy set-seat-operation-dy!))
+(define-class <seat-operation> ()
+  (window #:init-keyword #:window
+          #:getter window)
+  (start-x #:init-keyword #:start-x
+           #:getter start-x)
+  (start-y #:init-keyword #:start-y
+           #:getter start-y)
+  (dx #:init-value 0
+      #:getter dx
+      #:setter set-dx!)
+  (dy #:init-value 0
+      #:getter dy
+      #:setter set-dy!))
 
-(define-record-type <move>
-  (make-move seat)
-  move?
-  (seat move-seat set-move-seat!))
+(define-class <move> (<seat-operation>))
 
-(define-record-type <resize>
-  (make-resize seat edges)
-  resize?
-  (seat resize-seat set-resize-seat!)
-  (edges resize-edges set-resize-edges!))
+(define-class <resize> (<seat-operation>)
+  (start-w #:init-keyword #:start-w
+           #:getter start-w)
+  (start-h #:init-keyword #:start-h
+           #:getter start-h)
+  (edgets #:init-keyword #:edges
+          #:getter edges))
 
 (define-class <river-object> ()
   (proxy #:init-keyword #:proxy
@@ -179,7 +168,7 @@
     (set-focused! seat #f))
   
   (and-let* ((operation (hashq-ref *seat-operations* seat-proxy))
-             (window (seat-operation-window operation))
+             (window (window operation))
              (end-operation (lambda ()
                               (river-seat-v1-op-end seat-proxy)
                               (hashq-set! *seat-operations* seat-proxy #f))))
@@ -190,64 +179,62 @@
 
      ;; Done if released.
      ((released? seat)
-      (when (eqv? (seat-operation-type operation)
-                  OPERATION-TYPE-RESIZE)
+      (when (is-a? operation <resize>)
         (river-window-v1-inform-resize-end (proxy window)))
       (end-operation))
 
      ;; Propose size if resize operation
-     ((eqv? (seat-operation-type operation)
-            OPERATION-TYPE-RESIZE)
-      (let* ((edges (seat-operation-edges operation))
+     ((is-a? operation <resize>)
+      (let* ((edges (edges operation))
              (w (max 1
                      (cond
                       ((bit-set? RIVER-WINDOW-V1-EDGES-LEFT edges)
-                       (- (seat-operation-start-w operation)
-                          (seat-operation-dx operation)))
+                       (- (start-w operation)
+                          (dx operation)))
                       ((bit-set? RIVER-WINDOW-V1-EDGES-RIGHT edges)
-                       (+ (seat-operation-start-w operation)
-                          (seat-operation-dx operation)))
-                      (else (seat-operation-start-w operation)))))
+                       (+ (start-w operation)
+                          (dx operation)))
+                      (else (start-w operation)))))
              (h (max 1
                      (cond
                       ((bit-set? RIVER-WINDOW-V1-EDGES-TOP
                                  edges)
-                       (- (seat-operation-start-h operation)
-                          (seat-operation-dy operation)))
+                       (- (start-h operation)
+                          (dy operation)))
                       ((bit-set? RIVER-WINDOW-V1-EDGES-BOTTOM
                                  edges)
-                       (+ (seat-operation-start-h operation)
-                          (seat-operation-dy operation)))
-                      (else (seat-operation-start-h operation))))))
+                       (+ (start-h operation)
+                          (dy operation)))
+                      (else (start-h operation))))))
         (river-window-v1-propose-dimensions (proxy window)
                                             w h)))))
   (set-released! seat #f))
 
 (define-method (render seat-proxy (seat <seat>))
   (and-let* ((operation (hashq-ref *seat-operations* seat-proxy))
-             (window (seat-operation-window operation)))
+             (window (window operation)))
     (when (and operation window)
       (cond
-       ((eqv? (seat-operation-type operation) OPERATION-TYPE-MOVE)
+       ((is-a? operation <move>)
         (set-position window
-                      (+ (seat-operation-start-x operation)
-                         (seat-operation-dx operation))
-                      (+ (seat-operation-start-y operation)
-                         (seat-operation-dy operation))))
-       ((eqv? (seat-operation-type operation) OPERATION-TYPE-RESIZE)
+                      (+ (start-x operation)
+                         (dx operation))
+                      (+ (start-y operation)
+                         (dy operation))))
+       ((is-a? operation <resize>)
         (set-position window
                       (if (bit-set? RIVER-WINDOW-V1-EDGES-LEFT
-                                    (seat-operation-edges operation))
-                          (+ (seat-operation-start-x operation)
-                             (- (seat-operation-start-w operation)
+                                    (edges operation))
+                          (+ (start-x operation)
+                             (- (start-w operation)
                                 (width window)))
-                          (seat-operation-start-x operation))
+                          (start-x operation))
                       (if (bit-set? RIVER-WINDOW-V1-EDGES-TOP
-                                    (seat-operation-edges operation))
-                          (+ (seat-operation-start-y operation)
-                             (- (seat-operation-start-h operation)
+                                    (edges operation))
+                          (+ (start-y operation)
+                             (- (start-h operation)
                                 (height window)))
-                          (seat-operation-start-y operation))))))))
+                          (start-y operation))))))))
 
 (define-method (add-xkb-binding! (seat <seat>) keysym mods action)
   (let ((binding (river-xkb-bindings-v1-get-xkb-binding
@@ -326,12 +313,10 @@
                      (proxy seat))
     (focus seat window)
     (river-seat-v1-op-start-pointer (proxy seat))
-    (let ((new-operation (make-seat-operation OPERATION-TYPE-MOVE
-                                              window
-                                              '()
-                                              (x window) (y window)
-                                              (width window) (height window)
-                                              0 0)))
+    (let ((new-operation (make <move>
+                           #:window window
+                           #:start-x (x window)
+                           #:start-y (y window))))
       (hashq-set! *seat-operations*
                   (proxy seat)
                   new-operation))))
@@ -344,12 +329,13 @@
     (river-seat-v1-op-start-pointer (proxy seat))
     (hashq-set! *seat-operations*
                 (proxy seat)
-                (make-seat-operation OPERATION-TYPE-RESIZE
-                                     window
-                                     edges
-                                     (x window) (y window)
-                                     (width window) (height window)
-                                     0 0))))
+                (make <resize>
+                  #:window window
+                  #:edges edges
+                  #:start-x (x window)
+                  #:start-y (y window)
+                  #:start-w (width window)
+                  #:start-h (height window)))))
 
 ;;; Initialisation
 (set! *display*  (wl-display-connect))
@@ -498,10 +484,10 @@
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::OP-DELTA
                                         (lambda (data proxy dx dy)
-                                          (set-seat-operation-dx!
+                                          (set-dx!
                                            (hashq-ref *seat-operations* id)
                                            dx)
-                                          (set-seat-operation-dy!
+                                          (set-dy!
                                            (hashq-ref *seat-operations* id)
                                            dy)))
                       (wl-set-callback! id
