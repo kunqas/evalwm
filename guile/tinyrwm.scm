@@ -431,12 +431,11 @@
                                                                (id->proxy seat))
                                                     new-window
                                                     edges))))
-                      (enq! *manage-queue*
-                            `(begin
-                              (set-position ,new-window 0 0)
-                              (river-window-v1-propose-dimensions ,id
-                                                                  0 0)
-                              (focus ,(get-a-seat) ,new-window)))
+                      (enqueue
+                       (set-position new-window 0 0)
+                       (river-window-v1-propose-dimensions id
+                                                           0 0)
+                       (focus (get-a-seat) new-window))
                       (hashq-set! *objects* id new-window))))
 
 (wl-set-callback! *river-window-manager*
@@ -491,22 +490,21 @@
                                         RIVER-SEAT-V1::OP-RELEASE
                                         (lambda (data proxy)
                                           (set-released! new-seat #t)))
-                      (enq! *manage-queue*
-                            (begin
-                              (for-each (match-lambda
-                                          ((keysym modifiers action)
-                                           (add-xkb-binding! new-seat
-                                                             keysym
-                                                             modifiers
-                                                             action)))
-                                        *key-bindings*)
-                              (for-each (match-lambda
-                                          ((button modifiers action)
-                                           (add-pointer-binding! new-seat
-                                                                 button
-                                                                 modifiers
-                                                                 action)))
-                                        *pointer-bindings*)))
+                      (enqueue
+                       (for-each (match-lambda
+                                   ((keysym modifiers action)
+                                    (add-xkb-binding! new-seat
+                                                      keysym
+                                                      modifiers
+                                                      action)))
+                                 *key-bindings*)
+                       (for-each (match-lambda
+                                   ((button modifiers action)
+                                    (add-pointer-binding! new-seat
+                                                          button
+                                                          modifiers
+                                                          action)))
+                                 *pointer-bindings*))
                       (hashq-set! *objects* id new-seat)
                       (hashq-set! *seat-operations* id #f))))
 
