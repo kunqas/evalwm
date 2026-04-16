@@ -28,9 +28,6 @@
    (@@(wayland-scm client) proxies)
    id))
 
-(define (bit-set? bit value)
-  (not (zero? (logand bit value))))
-
 ;;; Global variables
 (define *display* #f)
 (define *registry* #f)
@@ -53,6 +50,14 @@
 (define KQ #x71)
 (define KN #x6e)
 (define MOD4 #x40)
+
+;;; Helper function
+(define (bit-set? bit value)
+  (not (zero? (logand bit value))))
+
+(define (get-a-seat)
+  (find (cut is-a? <> <seat>)
+        (hash-map->list (lambda (key value) value) *objects*)))
 
 (define *key-bindings*
   `((,KESC ,MOD4
@@ -288,6 +293,7 @@
   (river-window-v1-destroy (proxy window))
   (river-node-v1-destroy (node window))
   (set! *window-list* (delq! window *window-list*))
+  (focus (get-a-seat) #f)
   (next-method))
 
 (define-method (set-position (window <window>) x y)
@@ -344,10 +350,6 @@
                                      (x window) (y window)
                                      (width window) (height window)
                                      0 0))))
-
-(define (get-a-seat)
-  (find (cut is-a? <> <seat>)
-        (hash-map->list (lambda (key value) value) *objects*)))
 
 ;;; Initialisation
 (set! *display*  (wl-display-connect))
