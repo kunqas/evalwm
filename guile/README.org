@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Tor-björn Claesson
 # SPDX-FileCopyrightText: 0BSD
 
-This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm bindings. Wayland objects are wrapped with GOOPS, and things to do at manage stored in a queue.
+This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm bindings. Wayland objects are wrapped with GOOPS, and things to do at manage are stored in a queue.
 
 Suggestions for improvements are welcome :-)
 
@@ -23,8 +23,4 @@ guix shell -m manifest.scm -- river -C ./tinyrwm.scm
 - Update Guix river to 0.4 (currently blocks on libxkbcommon) so we don't have to package it.
 - Make the Guix guile-wayland-scm package include the scanner, so we do not have to bundle it.
 - Make a guile-river-protocols package for Guix, containing all the river protocols bound for guile.
-** tinyrwm.scm
-- Convert remaining record types to classes (operations, moves, resizes).
-- There is something fishy with focus, next-window and close-window. Investigate!
-
  
