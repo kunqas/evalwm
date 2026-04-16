@@ -13,6 +13,7 @@
              (srfi srfi-1)
              (srfi srfi-2)
              (srfi srfi-9)
+             (srfi srfi-26)
              (wayland-scm client)
              (wayland-scm protocols river-window-management-v1)
              (wayland-scm protocols river-xkb-bindings-v1)
@@ -344,6 +345,10 @@
                                      (width window) (height window)
                                      0 0))))
 
+(define (get-a-seat)
+  (find (cut is-a? <> <seat>)
+        (hash-map->list (lambda (key value) value) *objects*)))
+
 ;;; Initialisation
 (set! *display*  (wl-display-connect))
 
@@ -439,12 +444,11 @@
                                                   ,new-window
                                                   ,edges))))
                       (enq! *manage-queue*
-                            (begin
-                              (set-position new-window 0 0)
-                              (river-window-v1-propose-dimensions id
-                                                                  0 0)))
-                      (set! *window-list* (cons new-window
-                                                *window-list*))
+                            `(begin
+                              (set-position ,new-window 0 0)
+                              (river-window-v1-propose-dimensions ,id
+                                                                  0 0)
+                              (focus ,(get-a-seat) ,new-window)))
                       (hashq-set! *objects* id new-window))))
 
 (wl-set-callback! *river-window-manager*
