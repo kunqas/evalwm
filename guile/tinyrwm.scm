@@ -169,9 +169,8 @@
   (next-method))
 
 (define-method (manage seat-proxy (seat <seat>))
-  (let ((focused-window (focused seat)))
-    (when (null? *window-list*)
-      (set-focused! seat #f)))
+  (when (null? *window-list*)
+    (set-focused! seat #f))
   
   (and-let* ((operation (hashq-ref *seat-operations* seat-proxy))
              (window (seat-operation-window operation))
