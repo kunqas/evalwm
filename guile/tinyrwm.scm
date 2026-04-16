@@ -55,7 +55,7 @@
   (find (cut is-a? <> <seat>)
         (hash-map->list (lambda (key value) value) *objects*)))
 
-;;; Manage-queue macro
+;;; Macro for defering actions until the next manage cycle.
 (define-syntax enqueue
   (syntax-rules ()
     ((enqueue exp ...)
@@ -407,6 +407,7 @@
                     (let ((new-window (make <window>
                                         #:proxy id
                                         #:node (river-window-v1-get-node id))))
+                      ;; Set up callbacks for the new window
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::CLOSED
                                         (lambda (data proxy)
@@ -431,11 +432,13 @@
                                                                (id->proxy seat))
                                                     new-window
                                                     edges))))
+                      ;; Set dimensions for the new window at next manage
                       (enqueue
                        (set-position new-window 0 0)
                        (river-window-v1-propose-dimensions id
                                                            0 0)
                        (focus (get-a-seat) new-window))
+                      ;; Store the new window object
                       (hashq-set! *objects* id new-window))))
 
 (wl-set-callback! *river-window-manager*
@@ -452,6 +455,7 @@
                   RIVER-WINDOW-MANAGER-V1::SEAT
                   (lambda (data proxy id)
                     (let ((new-seat (make <seat> #:proxy id)))
+                      ;; Set up callbacks for the new seat
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::REMOVED
                                         (lambda (data proxy)
@@ -490,6 +494,7 @@
                                         RIVER-SEAT-V1::OP-RELEASE
                                         (lambda (data proxy)
                                           (set-released! new-seat #t)))
+                      ;; Add mouse and key bindings at next manage
                       (enqueue
                        (for-each (match-lambda
                                    ((keysym modifiers action)
@@ -505,6 +510,7 @@
                                                           modifiers
                                                           action)))
                                  *pointer-bindings*))
+                      ;; Store the new seat object.
                       (hashq-set! *objects* id new-seat)
                       (hashq-set! *seat-operations* id #f))))
 
