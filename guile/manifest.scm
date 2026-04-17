@@ -243,4 +243,5 @@ directly from a tty using KMS/DRM.")
                           guile-wayland-scm
                           guile-wayland-scm-shm
                           guile-wayland-scm-socket
+                          (specification->package "make")
                           river-0.4))
