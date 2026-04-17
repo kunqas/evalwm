@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: © 2026 Tor-björn Claesson
+# SPDX-License-Identifier: 0BSD
+
+
 ifndef WAYLAND_SCM_SCANNER
 	WAYLAND_SCM_SCANNER := $(shell which wayland-scm-scanner 2>/dev/null)
 endif
