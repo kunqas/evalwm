@@ -13,6 +13,7 @@
              (srfi srfi-1)
              (srfi srfi-2)
              (srfi srfi-26)
+             (srfi srfi-197)
              (wayland-scm client)
              (wayland-scm protocols river-window-management-v1)
              (wayland-scm protocols river-xkb-bindings-v1)
@@ -47,13 +48,9 @@
 (define KN #x6e)
 (define MOD4 #x40)
 
-;;; Helper functions
+;;; Helper function
 (define (bit-set? bit value)
   (not (zero? (logand bit value))))
-
-(define (get-a-seat)
-  (find (cut is-a? <> <seat>)
-        (hash-map->list (lambda (key value) value) *objects*)))
 
 ;;; Macro for defering actions until the next manage cycle.
 (define-syntax enqueue
@@ -283,7 +280,7 @@
   (river-window-v1-destroy (proxy window))
   (river-node-v1-destroy (node window))
   (set! *window-list* (delq! window *window-list*))
-  (focus (get-a-seat) #f)
+  (all-seats-reset-focus)
   (next-method))
 
 (define-method (set-position (window <window>) x y)
@@ -310,6 +307,11 @@
      ((focused seat)
       (river-seat-v1-clear-focus (proxy seat))
       (set-focused! seat #f)))))
+
+(define* (all-seats-reset-focus #:optional window)
+  (chain (hash-map->list (lambda (key value) value) *objects*)
+         (filter (cut is-a? <> <seat>) _)
+         (map (cut focus <> window) _)))
 
 (define-method (pointer-move (seat <seat>) (window <window>))
   (unless (hashq-ref *seat-operations*
@@ -436,8 +438,8 @@
                       (enqueue
                        (set-position new-window 0 0)
                        (river-window-v1-propose-dimensions id
-                                                           0 0)
-                       (focus (get-a-seat) new-window))
+                                                           0 0))
+                      (all-seats-reset-focus new-window)
                       ;; Store the new window object
                       (hashq-set! *objects* id new-window))))
 
