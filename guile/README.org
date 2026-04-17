@@ -6,20 +6,14 @@ This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm
 Suggestions for improvements are welcome :-)
 
 * Running
+The dependencies are wayland-scm and river. A Guix manifest is provided for convenience.
 
-Packages for river 0.4.1 are provided in the manifest.scm file. 
+Once the dependencies are installed, run make protocols to generate protocol bindings. This will use the system wayland-scm-scanner if available, falling back to ./development/scanner.scm if it is not.
 
-You need to generate guile bindings for the river protocol by doing:
-
-./development/bind_protocols.sh
-
-Then you can run guile tinyrwm:
-
-guix shell -m manifest.scm -- river -C ./tinyrwm.scm
+After this you can make run to start tinyrwm.
 
 * Thing to fix
 ** Infrastructure
-- Add Makefile for noin Guix users.
 - Update Guix river to 0.4 (libxkbcommon is now up to date upstream) so we don't have to package it.
 - Make the Guix guile-wayland-scm package include the scanner, so we do not have to bundle it.
 - Make a guile-river-protocols package for Guix, containing all the river protocols bound for guile.
