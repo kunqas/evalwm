@@ -317,7 +317,12 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 
 	seat.XkbBindings = []*XkbBinding{
 		NewXkbBinding(seat, spaceSym, super, func() {
-			_ = exec.Command("foot").Start()
+			cmd := exec.Command("foot")
+			if err := cmd.Start(); err != nil {
+				log.Printf("Failed to launch foot: %v", err)
+			} else {
+				cmd.Process.Release()
+			}
 		}),
 		NewXkbBinding(seat, nSym, super, func() {
 			if len(seat.WM.Windows) > 0 {
