@@ -23,13 +23,11 @@
 ;;; This is a kludge to get the proxy object
 ;;; when we are only given the proxy number
 ;;; by wayland-scm
-;; (define (id->proxy id)
-;;   ((@(srfi srfi-69) hash-table-ref)
-;;    (@@(wayland-scm client) proxies)
-;;    id))
-
 (define (id->proxy id)
-  id)
+  ((@(srfi srfi-69) hash-table-ref)
+   (@@(wayland-scm client) proxies)
+   id))
+
 ;;; Global variables
 (define *display* #f)
 (define *registry* #f)
