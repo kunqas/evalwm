@@ -23,11 +23,13 @@
 ;;; This is a kludge to get the proxy object
 ;;; when we are only given the proxy number
 ;;; by wayland-scm
-(define (id->proxy id)
-  ((@(srfi srfi-69) hash-table-ref)
-   (@@(wayland-scm client) proxies)
-   id))
+;; (define (id->proxy id)
+;;   ((@(srfi srfi-69) hash-table-ref)
+;;    (@@(wayland-scm client) proxies)
+;;    id))
 
+(define (id->proxy id)
+  id)
 ;;; Global variables
 (define *display* #f)
 (define *registry* #f)
@@ -55,45 +57,45 @@
 ;;; Macro for defering actions until the next manage cycle.
 (define-syntax enqueue
   (syntax-rules ()
-    ((enqueue exp ...)
+    ((enqueue exp)
      (enq! *manage-queue*
-           (begin exp ...)))))
+           exp))))
 
 ;;; Key and pointer-bindings
 (define *key-bindings*
   `((,KESC ,MOD4
            (lambda (seat)
-             (enqueue (river-window-manager-v1-exit-session
-                       *river-window-manager*))))
+             (enqueue '(river-window-manager-v1-exit-session
+                        *river-window-manager*))))
     (,KSPACE ,MOD4
              (lambda (seat)
                (spawn "foot" '("foot"))))
     (,KQ ,MOD4
          (lambda (seat)
-           (enqueue (and-let* ((window (focused seat)))
-                      (river-window-v1-close (proxy window))))))
+           (enqueue `(and-let* ((window (focused ,seat)))
+                       (river-window-v1-close (proxy window))))))
     (,KN ,MOD4
          (lambda (seat)
            (enqueue
-            (unless (null? *window-list*)
-              (set! *window-list*
-                    (append (cdr *window-list*)
-                            (list (car *window-list*))))
-              (focus seat (car *window-list*))))))))
+            `(unless (null? *window-list*)
+               (set! *window-list*
+                     (append (cdr *window-list*)
+                             (list (car *window-list*))))
+               (focus ,seat (car *window-list*))))))))
 
 (define *pointer-bindings*
   `((,LEFT-MOUSE-BUTTON ,MOD4
                         (lambda (seat)
-                          (enqueue (and-let* ((window (hovered seat)))
-                                     (pointer-move seat window)))))
+                          (enqueue `(and-let* ((window (hovered ,seat)))
+                                      (pointer-move ,seat window)))))
     (,RIGHT-MOUSE-BUTTON ,MOD4
                          (lambda (seat)
-                           (enqueue (and-let* ((window (hovered seat)))
-                                      (pointer-resize
-                                       seat
-                                       window
-                                       (+ RIVER-WINDOW-V1-EDGES-BOTTOM
-                                          RIVER-WINDOW-V1-EDGES-RIGHT))))))))
+                           (enqueue `(and-let* ((window (hovered ,seat)))
+                                       (pointer-resize
+                                        ,seat
+                                        window
+                                        (+ RIVER-WINDOW-V1-EDGES-BOTTOM
+                                           RIVER-WINDOW-V1-EDGES-RIGHT))))))))
 
 ;;; Type declarations
 (define-class <seat-operation> ()
@@ -413,7 +415,7 @@
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::CLOSED
                                         (lambda (data proxy)
-                                          (enqueue (destroy new-window))))
+                                          (enqueue `(destroy ,new-window))))
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::DIMENSIONS
                                         (lambda (data proxy w h)
@@ -422,23 +424,24 @@
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::POINTER-MOVE-REQUESTED
                                         (lambda (data proxy seat)
-                                          (enqueue (pointer-move
-                                                    (hashq-ref *objects*
-                                                               (id->proxy seat))
-                                                    new-window))))
+                                          (enqueue `(pointer-move
+                                                     (hashq-ref *objects*
+                                                                (id->proxy ,seat))
+                                                     ,new-window))))
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::POINTER-RESIZE-REQUESTED
                                         (lambda (data proxy seat edges)
-                                          (enqueue (pointer-resize
-                                                    (hashq-ref *objects*
-                                                               (id->proxy seat))
-                                                    new-window
-                                                    edges))))
+                                          (enqueue `(pointer-resize
+                                                     (hashq-ref *objects*
+                                                                (id->proxy ,seat))
+                                                     ,new-window
+                                                     ,edges))))
                       ;; Set dimensions for the new window at next manage
                       (enqueue
-                       (set-position new-window 0 0)
-                       (river-window-v1-propose-dimensions id
-                                                           0 0))
+                       `(begin
+                          (set-position ,new-window 0 0)
+                          (river-window-v1-propose-dimensions ,id
+                                                              0 0)))
                       (all-seats-reset-focus new-window)
                       ;; Store the new window object
                       (hashq-set! *objects* id new-window))))
@@ -450,7 +453,7 @@
                       (wl-set-callback! id
                                         RIVER-OUTPUT-V1::REMOVED
                                         (lambda (data proxy)
-                                          (enqueue (destroy new-output))))
+                                          (enqueue `(destroy ,new-output))))
                       (hashq-set! *objects* id new-output))))
 
 (wl-set-callback! *river-window-manager*
@@ -461,7 +464,7 @@
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::REMOVED
                                         (lambda (data proxy)
-                                          (enqueue (destroy new-seat))))
+                                          `(enqueue (destroy ,new-seat))))
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::POINTER-ENTER
                                         (lambda (data proxy window-proxy-id)
@@ -479,10 +482,10 @@
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::WINDOW-INTERACTION
                                         (lambda (data proxy window)
-                                          (enqueue (focus new-seat
-                                                          (hashq-ref *objects*
-                                                                     (id->proxy
-                                                                      window))))))
+                                          (enqueue `(focus ,new-seat
+                                                           (hashq-ref *objects*
+                                                                      (id->proxy
+                                                                       window))))))
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::OP-DELTA
                                         (lambda (data proxy dx dy)
@@ -498,20 +501,21 @@
                                           (set-released! new-seat #t)))
                       ;; Add mouse and key bindings at next manage
                       (enqueue
-                       (for-each (match-lambda
-                                   ((keysym modifiers action)
-                                    (add-xkb-binding! new-seat
-                                                      keysym
-                                                      modifiers
-                                                      action)))
-                                 *key-bindings*)
-                       (for-each (match-lambda
-                                   ((button modifiers action)
-                                    (add-pointer-binding! new-seat
-                                                          button
-                                                          modifiers
-                                                          action)))
-                                 *pointer-bindings*))
+                       `(begin 
+                          (for-each (match-lambda
+                                      ((keysym modifiers action)
+                                       (add-xkb-binding! ,new-seat
+                                                         keysym
+                                                         modifiers
+                                                         action)))
+                                    *key-bindings*)
+                          (for-each (match-lambda
+                                      ((button modifiers action)
+                                       (add-pointer-binding! ,new-seat
+                                                             button
+                                                             modifiers
+                                                             action)))
+                                    *pointer-bindings*)))
                       ;; Store the new seat object.
                       (hashq-set! *objects* id new-seat)
                       (hashq-set! *seat-operations* id #f))))
