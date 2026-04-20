@@ -424,14 +424,14 @@
                                         (lambda (data proxy seat)
                                           (enqueue `(pointer-move
                                                      (hashq-ref *objects*
-                                                                (id->proxy ,seat))
+                                                                ,(id->proxy seat))
                                                      ,new-window))))
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::POINTER-RESIZE-REQUESTED
                                         (lambda (data proxy seat edges)
                                           (enqueue `(pointer-resize
                                                      (hashq-ref *objects*
-                                                                (id->proxy ,seat))
+                                                                ,(id->proxy seat))
                                                      ,new-window
                                                      ,edges))))
                       ;; Set dimensions for the new window at next manage
@@ -482,8 +482,8 @@
                                         (lambda (data proxy window)
                                           (enqueue `(focus ,new-seat
                                                            (hashq-ref *objects*
-                                                                      (id->proxy
-                                                                       window))))))
+                                                                      ,(id->proxy
+                                                                        window))))))
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::OP-DELTA
                                         (lambda (data proxy dx dy)
