@@ -6,11 +6,6 @@ ifndef WAYLAND_SCM_SCANNER
 	WAYLAND_SCM_SCANNER := $(shell which wayland-scm-scanner 2>/dev/null)
 endif
 
-ifndef WAYLAND_SCM_SCANNER
-	WAYLAND_SCM_SCANNER := ./development/scanner.scm
-endif
-
-
 protocols:
 	mkdir -p ./wayland-scm/protocols
 	for i in ./protocol/* ; do \
