@@ -8,7 +8,7 @@ This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm
 Suggestions for improvements are welcome :-)
 
 # Dependencies
-The dependencies are wayland-scm and river. A Guix manifest is provided for convenience.
+The dependencies are wayland-scm and river.
 
 A Guix manifest is provided for convinience. To enter a shell with all dependencies installed, run `guix shell -m manifest.scm`
 
