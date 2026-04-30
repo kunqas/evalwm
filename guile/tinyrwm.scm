@@ -20,14 +20,6 @@
              (wayland-scm protocols wayland)
              (wayland-scm utils))
 
-;;; This is a kludge to get the proxy object
-;;; when we are only given the proxy number
-;;; by wayland-scm
-(define (id->proxy id)
-  ((@(srfi srfi-69) hash-table-ref)
-   (@@(wayland-scm client) proxies)
-   id))
-
 ;;; Global variables
 (define *display* #f)
 (define *registry* #f)
@@ -47,6 +39,7 @@
 (define KQ #x71)
 (define KN #x6e)
 (define MOD4 #x40)
+;(define MOD4 4) ;;Use ctrl instead of super for testing on gnome shell
 
 ;;; Helper function
 (define (bit-set? bit value)
@@ -424,14 +417,14 @@
                                         (lambda (data proxy seat)
                                           (enqueue `(pointer-move
                                                      (hashq-ref *objects*
-                                                                ,(id->proxy seat))
+                                                                ,seat)
                                                      ,new-window))))
                       (wl-set-callback! id
                                         RIVER-WINDOW-V1::POINTER-RESIZE-REQUESTED
                                         (lambda (data proxy seat edges)
                                           (enqueue `(pointer-resize
                                                      (hashq-ref *objects*
-                                                                ,(id->proxy seat))
+                                                                ,seat)
                                                      ,new-window
                                                      ,edges))))
                       ;; Set dimensions for the new window at next manage
@@ -465,11 +458,11 @@
                                           `(enqueue (destroy ,new-seat))))
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::POINTER-ENTER
-                                        (lambda (data proxy window-proxy-id)
+                                        (lambda (data proxy window)
                                           (let ((window
                                                  (hashq-ref
                                                   *objects*
-                                                  (id->proxy window-proxy-id))))
+                                                  window)))
                                             (focus new-seat window)
                                             (set-hovered! new-seat
                                                           window))))
@@ -482,8 +475,7 @@
                                         (lambda (data proxy window)
                                           (enqueue `(focus ,new-seat
                                                            (hashq-ref *objects*
-                                                                      ,(id->proxy
-                                                                        window))))))
+                                                                      ,window)))))
                       (wl-set-callback! id
                                         RIVER-SEAT-V1::OP-DELTA
                                         (lambda (data proxy dx dy)
