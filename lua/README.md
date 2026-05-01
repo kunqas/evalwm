@@ -3,7 +3,6 @@ SPDX-FileCopyrightText: © 2026 FireFly
 SPDX-License-Identifier: 0BSD
 -->
 
-
 # tinyrwm.lua
 
 Tiny river window manager implemented in Lua.
@@ -11,7 +10,8 @@ Tiny river window manager implemented in Lua.
 ## Dependencies
 
 System dependencies:
-- Lua (5.4 tested)
+- lua (5.4 tested)
+- luarocks
 - libwayland
 - libxkbcommon
 
@@ -19,14 +19,12 @@ The lua-ecosystem dependencies should be handled by luarocks.
 
 ## Building
 
-Make sure you have luarocks installed as appropriate on your system, then
+To fetch lua dependencies, build, and install to `~/.luarocks/bin`, run:
 
 ```sh
-% luarocks make tinyrwm-dev-1.rockspec
+eval $(luarocks --path bin)
+luarocks --local make
 ```
-
-should build-and-install tinyrwm.  You can configure `luarocks config
-local_by_default true` if you want luarocks to stay in your home directory.
 
 ## Running
 
@@ -35,5 +33,5 @@ Make sure libxkbcommon.so and libwayland-client.so are present in
 to run river with the installed Lua tinyrwm with
 
 ```sh
-% river -c ~/.luarocks/bin/tinyrwm
+river -c ~/.luarocks/bin/tinyrwm
 ```
