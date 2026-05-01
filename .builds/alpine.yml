@@ -10,6 +10,8 @@ packages:
   - cargo
   - go
   - libxkbcommon-dev
+  - lua5.4-dev
+  - luarocks5.4
   - meson
   - ninja
   - pkgconf
@@ -36,3 +38,7 @@ tasks:
   - rust: |
       cd tinyrwm/rust
       cargo build
+  - lua: |
+      cd tinyrwm/lua
+      eval $(luarocks-5.4 path --bin)
+      luarocks-5.4 --local make

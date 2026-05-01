@@ -9,12 +9,14 @@ image: archlinux
 packages:
   - cargo
   - go
+  - libxkbcommon
+  - lua54
+  - luarocks
   - meson
   - ninja
   - pkgconf
   - reuse
   - wayland
-  - libxkbcommon
 sources:
   - https://codeberg.org/river/tinyrwm
 tasks:
@@ -36,3 +38,7 @@ tasks:
   - rust: |
       cd tinyrwm/rust
       cargo build
+  - lua: |
+      cd tinyrwm/lua
+      eval $(luarocks path --bin)
+      luarocks --lua-version 5.4 --local make
