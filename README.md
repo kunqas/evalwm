@@ -11,7 +11,8 @@ various languages.
 This project aims to help people quickly get started with their own river window
 manager by following an example in their language of choice.
 
-Contributions adding examples in new languages are very welcome!
+Contributions adding implementations in new languages are very welcome, as are
+contributions simplifying or otherwise improving existing implementations!
 
 All tinyrwm implementations should:
 
