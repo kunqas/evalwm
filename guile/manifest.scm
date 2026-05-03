@@ -339,8 +339,11 @@ directly from a tty using KMS/DRM.")
 
 (packages->manifest (list foot
                           guile-3.0.11
-                          guile-wayland-scm
-                          guile-wayland-scm-shm
-                          guile-wayland-scm-socket
+                          wayland
+                          pkg-config
+                          ;; guile-wayland-scm
+                          ;; guile-wayland-scm-shm
+                          ;; guile-wayland-scm-socket
+
                           (specification->package "make")
                           river-0.4))

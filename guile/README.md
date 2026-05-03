@@ -8,13 +8,13 @@ This is an implementation of tinyrwm in Guile. It uses the excellent wayland-scm
 Suggestions for improvements are welcome :-)
 
 # Dependencies
-The dependencies are wayland-scm and river.
+The direct dependencies are wayland-scm and river.
 
 A Guix manifest is provided for convinience. To enter a shell with all dependencies installed, run `guix shell -m manifest.scm`
 
-Otherwise, install wayland-scm or download it from https://codeberg.org/shegeley/wayland-scm
+Otherwise, install wayland-scm from your distribution.
 
-If you downloaded wayland-scm manually, you must generate the protocol bindings (guile.Makefile), and make sure your GUILE_LOAD_PATH includes the path to the downloaded directory.
+If your distribution does not yet package wayland-scm, it can be downloaded by issuing `make get-bindings`. For this to work, you will have to have wayland installed (for the wayland.xml protocol specification), as well as pkg-config.
 
 # Build protocol bindings
 
