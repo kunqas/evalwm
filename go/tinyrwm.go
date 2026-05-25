@@ -320,9 +320,9 @@ func NewSeat(object proto.RiverSeatV1, wm *WindowManager) *Seat {
 			cmd := exec.Command("foot")
 			if err := cmd.Start(); err != nil {
 				log.Printf("Failed to launch foot: %v", err)
-			} else {
-				cmd.Process.Release()
+				return
 			}
+			go func() { _, _ = cmd.Process.Wait() }()
 		}),
 		NewXkbBinding(seat, nSym, super, func() {
 			if len(seat.WM.Windows) > 0 {
