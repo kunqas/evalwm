@@ -16,7 +16,7 @@ import (
 type Output struct {
 	proto.RiverOutputV1Stub
 
-	ID proto.RiverOutputV1
+	Object proto.RiverOutputV1
 
 	Removed bool
 }
@@ -30,24 +30,24 @@ func (o *Output) MaybeDestroy() bool {
 		return false
 	}
 
-	o.ID.Destroy()
+	o.Object.Destroy()
 	return true
 }
 
-func NewOutput(id proto.RiverOutputV1) *Output {
+func NewOutput(object proto.RiverOutputV1) *Output {
 	output := &Output{
-		ID: id,
+		Object: object,
 	}
 
-	id.SetUserData(output)
+	object.SetUserData(output)
 	return output
 }
 
 type Window struct {
 	proto.RiverWindowV1Stub
 
-	ID   proto.RiverWindowV1
-	Node proto.RiverNodeV1
+	Object proto.RiverWindowV1
+	Node   proto.RiverNodeV1
 
 	X, Y          int32
 	Width, Height int32
@@ -89,7 +89,7 @@ func (w *Window) MaybeDestroy() bool {
 	}
 
 	w.Node.Destroy()
-	w.ID.Destroy()
+	w.Object.Destroy()
 	return true
 }
 
@@ -97,7 +97,7 @@ func (w *Window) Manage() {
 	if w.New {
 		w.New = false
 		w.SetPosition(0, 0)
-		w.ID.ProposeDimensions(0, 0)
+		w.Object.ProposeDimensions(0, 0)
 	}
 
 	if w.PointerMoveRequested != nil {
@@ -111,14 +111,14 @@ func (w *Window) Manage() {
 	}
 }
 
-func NewWindow(id proto.RiverWindowV1) *Window {
+func NewWindow(object proto.RiverWindowV1) *Window {
 	window := &Window{
-		ID:   id,
-		Node: id.GetNode(),
-		New:  true,
+		Object: object,
+		Node:   object.GetNode(),
+		New:    true,
 	}
 
-	id.SetUserData(window)
+	object.SetUserData(window)
 	return window
 }
 
@@ -139,7 +139,7 @@ type Seat struct {
 
 	WM *WindowManager
 
-	ID              proto.RiverSeatV1
+	Object          proto.RiverSeatV1
 	XkbBindings     []*XkbBinding
 	PointerBindings []*PointerBinding
 
@@ -169,7 +169,7 @@ func (s *Seat) Focus(w *Window) {
 	}
 
 	if w != nil {
-		s.ID.FocusWindow(w.ID)
+		s.Object.FocusWindow(w.Object)
 
 		// Raise to top
 		idx := slices.Index(wm.Windows, w)
@@ -178,7 +178,7 @@ func (s *Seat) Focus(w *Window) {
 
 		w.Node.PlaceTop()
 	} else {
-		s.ID.ClearFocus()
+		s.Object.ClearFocus()
 	}
 
 	s.Focused = w
@@ -214,13 +214,13 @@ func (s *Seat) MaybeDestroy() bool {
 	}
 
 	for _, b := range s.XkbBindings {
-		b.ID.Destroy()
+		b.Object.Destroy()
 	}
 	for _, b := range s.PointerBindings {
-		b.ID.Destroy()
+		b.Object.Destroy()
 	}
 
-	s.ID.Destroy()
+	s.Object.Destroy()
 	return true
 }
 
@@ -228,10 +228,10 @@ func (s *Seat) Manage() {
 	if s.New {
 		s.New = false
 		for _, b := range s.XkbBindings {
-			b.ID.Enable()
+			b.Object.Enable()
 		}
 		for _, b := range s.PointerBindings {
-			b.ID.Enable()
+			b.Object.Enable()
 		}
 	}
 
@@ -256,7 +256,7 @@ func (s *Seat) Manage() {
 			op.InformEnd(s.OpState.Window)
 			fallthrough
 		case s.OpState.Window.Closed:
-			s.ID.OpEnd()
+			s.Object.OpEnd()
 			s.Op = nil
 		default:
 			op.Manage(&s.OpState)
@@ -283,7 +283,7 @@ func (s *Seat) StartOp(w *Window, op SeatOp) {
 
 	s.Focus(w)
 
-	s.ID.OpStartPointer()
+	s.Object.OpStartPointer()
 	op.InformStart(w)
 }
 
@@ -295,7 +295,7 @@ func (s *Seat) PointerResize(w *Window, edges uint32) {
 	s.StartOp(w, NewSeatOpResize(w, edges))
 }
 
-func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
+func NewSeat(object proto.RiverSeatV1, wm *WindowManager) *Seat {
 	const (
 		// See xkbcommon-keysyms.h
 		spaceSym = 0x0020
@@ -310,9 +310,9 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 	const super = proto.RiverSeatV1ModifiersMod4
 
 	seat := &Seat{
-		WM:  wm,
-		ID:  id,
-		New: true,
+		WM:     wm,
+		Object: object,
+		New:    true,
 	}
 
 	seat.XkbBindings = []*XkbBinding{
@@ -331,7 +331,7 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 		}),
 		NewXkbBinding(seat, qSym, super, func() {
 			if seat.Focused != nil {
-				seat.Focused.ID.Close()
+				seat.Focused.Object.Close()
 			}
 		}),
 		NewXkbBinding(seat, escSym, super, func() {
@@ -352,7 +352,7 @@ func NewSeat(id proto.RiverSeatV1, wm *WindowManager) *Seat {
 		}),
 	}
 
-	seat.ID.SetUserData(seat)
+	seat.Object.SetUserData(seat)
 	return seat
 }
 
@@ -399,7 +399,7 @@ func (s *SeatOpResize) Manage(state *SeatOpState) {
 		h += state.Dy
 	}
 
-	state.Window.ID.ProposeDimensions(max(w, 1), max(h, 1))
+	state.Window.Object.ProposeDimensions(max(w, 1), max(h, 1))
 }
 
 func (s *SeatOpResize) Render(state *SeatOpState) {
@@ -417,11 +417,11 @@ func (s *SeatOpResize) Render(state *SeatOpState) {
 }
 
 func (s *SeatOpResize) InformStart(w *Window) {
-	w.ID.InformResizeStart()
+	w.Object.InformResizeStart()
 }
 
 func (s *SeatOpResize) InformEnd(w *Window) {
-	w.ID.InformResizeEnd()
+	w.Object.InformResizeEnd()
 }
 
 func NewSeatOpResize(w *Window, edges uint32) *SeatOpResize {
@@ -437,7 +437,7 @@ func NewSeatOpResize(w *Window, edges uint32) *SeatOpResize {
 type XkbBinding struct {
 	proto.RiverXkbBindingV1Stub
 
-	ID proto.RiverXkbBindingV1
+	Object proto.RiverXkbBindingV1
 
 	Seat     *Seat
 	ActionFn func()
@@ -449,19 +449,19 @@ func (p *XkbBinding) HandleRiverXkbBindingV1Pressed(ctx context.Context) {
 
 func NewXkbBinding(seat *Seat, keysym uint32, mods uint32, fn func()) *XkbBinding {
 	b := &XkbBinding{
-		ID:       seat.WM.XkbBindingsV1.GetXkbBinding(seat.ID, keysym, mods),
+		Object:   seat.WM.XkbBindingsV1.GetXkbBinding(seat.Object, keysym, mods),
 		Seat:     seat,
 		ActionFn: fn,
 	}
 
-	b.ID.SetUserData(b)
+	b.Object.SetUserData(b)
 	return b
 }
 
 type PointerBinding struct {
 	proto.RiverPointerBindingV1Stub
 
-	ID proto.RiverPointerBindingV1
+	Object proto.RiverPointerBindingV1
 
 	Seat     *Seat
 	ActionFn func()
@@ -473,12 +473,12 @@ func (p *PointerBinding) HandleRiverPointerBindingV1Pressed(ctx context.Context)
 
 func NewPointerBinding(seat *Seat, button uint32, mods uint32, fn func()) *PointerBinding {
 	b := &PointerBinding{
-		ID:       seat.ID.GetPointerBinding(button, mods),
+		Object:   seat.Object.GetPointerBinding(button, mods),
 		Seat:     seat,
 		ActionFn: fn,
 	}
 
-	b.ID.SetUserData(b)
+	b.Object.SetUserData(b)
 	return b
 }
 
