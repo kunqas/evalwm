@@ -569,7 +569,7 @@ func run(ctx context.Context) (err error) {
 	// It only matters if it's set when the display is created.
 	_ = os.Unsetenv("WAYLAND_DEBUG")
 
-	display := proto.As[proto.WlDisplay](conn.Init(proto.Interfaces))
+	display := proto.CreateDisplay(conn)
 
 	wm := &WindowManager{}
 
