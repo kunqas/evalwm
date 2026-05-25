@@ -11,6 +11,7 @@ Tiny river window manager implemented in C.
 
 The following system dependencies are required:
 
+- pkg-config
 - meson
 - ninja
 - wayland
