@@ -175,7 +175,7 @@ static void window_handle_exit_fullscreen_requested(void *data, struct river_win
 static void window_handle_minimize_requested(void *data, struct river_window_v1 *obj) {}
 static void window_handle_unreliable_pid(void *data, struct river_window_v1 *obj, int32_t unreliable_pid) {}
 static void window_handle_presentation_hint(void *data, struct river_window_v1 *obj, uint32_t hint) {}
-static void window_handle_identifier(void *data, struct river_window_v1 *obj, const char *indentifier) {}
+static void window_handle_identifier(void *data, struct river_window_v1 *obj, const char *identifier) {}
 
 const struct river_window_v1_listener river_window_listener = {
 	.closed = window_handle_closed,
