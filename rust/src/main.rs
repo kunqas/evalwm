@@ -477,7 +477,7 @@ impl Seat {
                 if edges.contains(Edges::Bottom) {
                     height += self.op_dy;
                 }
-                window_proxy.propose_dimensions(width, height);
+                window_proxy.propose_dimensions(width.max(1), height.max(1));
             }
         }
     }
