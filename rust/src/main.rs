@@ -418,8 +418,10 @@ impl Seat {
                 }
             }
             Action::FocusNext => {
-                windows.rotate_left(1);
-                self.focus_top(windows);
+                if !windows.is_empty() {
+                    windows.rotate_left(1);
+                    self.focus_top(windows);
+                }
             }
             Action::Move => {
                 if let (Some(window_proxy), SeatOp::None) = (self.hovered.as_ref(), &self.op) {
