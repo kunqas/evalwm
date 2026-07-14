@@ -29,7 +29,7 @@ protocols:
 	done
 
 compile:
-	guild compile tinyrwm.scm
+	guild compile tinyrwm.scm -L ./
 
 run:
 	river -c ./tinyrwm.scm
