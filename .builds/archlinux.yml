@@ -9,6 +9,7 @@ image: archlinux
 packages:
   - cargo
   - go
+  - guile
   - libxkbcommon
   - lua54
   - luarocks
@@ -42,3 +43,8 @@ tasks:
       cd tinyrwm/lua
       eval $(luarocks path --bin)
       luarocks --lua-version 5.4 --local make
+  - guile: |
+      cd tinyrwm/guile
+      make get-bindings
+      make protocols
+      make compile
