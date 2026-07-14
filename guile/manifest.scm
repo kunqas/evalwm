@@ -16,6 +16,7 @@
              (gnu packages freedesktop)
              (gnu packages guile)
              (gnu packages guile-xyz)
+             (gnu packages linux)
              (gnu packages man)
              (gnu packages pkg-config)
              (gnu packages python)
@@ -32,7 +33,8 @@
              (guix build-system zig)
              (guix git-download)
              (guix licenses)
-             (guix packages))
+             (guix packages)
+             (guix search-paths))
 
 (define-public guile-wayland-scm
   (package
@@ -125,7 +127,7 @@ client bindings for Wayland.")
 
 (define wlroots-X11
   (package
-   (inherit (specification->package "wlroots@0.19"))
+   (inherit (specification->package "wlroots@0.20"))
    (name "wlroots-X11")
    (arguments
     `(#:configure-flags '("-Dbackends=['drm', 'libinput', 'x11']")))
@@ -133,7 +135,7 @@ client bindings for Wayland.")
                                      (prepend xcb-util-renderutil)))))
 
 (define-public zig-xkbcommon-for-river-0.4
-  (let ((commit "2f3ecd857b")
+  (let ((commit "2f3ecd857bad2418cda36c56b794b5a5310391fb")
         (revision "2"))
     (package
      (name "zig-xkbcommon")
@@ -148,9 +150,8 @@ client bindings for Wayland.")
                (base32
                 "18cjrv4gzyihs6cvr1djkb74lj76yn84p65s71ihp11fywzjc2fd"))))
      (build-system zig-build-system)
-     (arguments (list #:zig zig-0.15
-                      #:skip-build? #t
-                      ))
+     (arguments (list #:zig zig-0.16
+                      #:skip-build? #t))
      (propagated-inputs (list libxkbcommon))
      (synopsis "Zig bindings for libxkbcommon")
      (description "This package provides Zig bindings for @code{libxkbcommon}.")
@@ -173,7 +174,7 @@ client bindings for Wayland.")
                (base32
                 "1mg0fmcnfl5il8nx9nplxm8hg54jkdg9ks7r40w4451rx9m3il7j"))))
      (build-system zig-build-system)
-     (arguments (list #:zig zig-0.15
+     (arguments (list #:zig zig-0.16
                       #:skip-build? #t))
      (propagated-inputs (list pixman))
      (synopsis "Zig bindings for Pixman")
@@ -182,11 +183,11 @@ client bindings for Wayland.")
      (license expat))))
 
 (define-public zig-wayland-for-river-0.4
-  (let ((commit "0b7fc007d6")
+  (let ((commit "3c6da94905ac1b27fe7792709e1b05cc55052d5a")
         (revision "1"))
     (package
      (name "zig-wayland")
-     (version (git-version "0.5.0" revision commit))
+     (version (git-version "0.6.0" revision commit))
      (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -195,10 +196,10 @@ client bindings for Wayland.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "16lnhiminyrmpk02scnnr4zd499d3f0fyah5pn40125s5ns8w6ls"))))
+                "10chjkhahkjpl9wn308qdasa955rnipsmlrzp3wryl2rv16chvyy"))))
      (build-system zig-build-system)
      (arguments
-      (list #:zig zig-0.15
+      (list #:zig zig-0.16
             #:zig-release-type "safe"
             #:zig-build-flags
             #~(list "-Denable-tests")
@@ -221,11 +222,11 @@ interface.")
 
 
 (define-public zig-wlroots-for-river-0.4
-  (let let ((commit "a17a59f233")
+  (let let ((commit "7a18c03dca6afa0d80bd9e3a0619e5e5ccd18e20")
             (revision "1"))
     (package
      (name "zig-wlroots")
-     (version (git-version "0.19.4" revision commit))
+     (version (git-version "0.20.1" revision commit))
      (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -234,10 +235,10 @@ interface.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1ij289nfivxha8va9hgamg4i82hlgaycwfz59d465317qd4cwll3"))))
+                "16cy0a65jddfhsvgvcmbj5ln7wx37nia6j6rr062k272dhkwgz3i"))))
      (build-system zig-build-system)
      (arguments
-      (list #:zig zig-0.15
+      (list #:zig zig-0.16
             #:zig-release-type "fast"
             #:zig-build-flags
             #~(list "-Denable-tests")
@@ -269,72 +270,156 @@ interface.")
      (home-page "https://codeberg.org/ifreund/zig-wlroots")
      (license expat))))
 
-(define-public river-0.4
-  (let ((commit "fb9a580c10")
-        (revision "1"))
+(define-public zig-arocc
+  ;; This is on a commit that is required by zig-translate-c.
+  ;; No releases as of yet.
+  (let ((commit "5f5a050569a95ecc40a426f0c3666ae7ef987ede")
+        (revision "0")
+        (gcc-toolchain* (delay (module-ref (resolve-interface
+                                          '(gnu packages commencement))
+                                         'gcc-toolchain))))
     (package
-     (name "river")
-     (version (git-version "0.4.1" revision commit))
-     (source
-      (origin
+      (name "zig-arocc")
+      (version (git-version "0.0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/Vexu/arocc")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "073ky6pbs9z9v0vnjs972pxvrhx5jja0g31hv6d4irdifm4p9ikz"))))
+      (build-system zig-build-system)
+      (arguments
+       (list #:zig zig-0.16
+             #:tests? #f ;; XXX: Figure out what's wrong.
+             #:zig-build-flags
+             #~(list (string-append "-Dgcc-install-prefix=" #$(force gcc-toolchain*)))
+             #:phases
+             #~(modify-phases %standard-phases
+                 ;; (add-before 'check 'prepend-headers
+                 ;;     (lambda* _
+                 ;;       (setenv "C_INCLUDE_PATH"
+                 ;;               (string-append (getenv "TMPDIR")
+                 ;;                              "/source/out/include:"
+                 ;;                              (getenv "C_INCLUDE_PATH")))))
+                 (add-after 'install 'wrap-program
+                   (lambda* (#:key inputs outputs #:allow-other-keys)
+                     (let* ((out (assoc-ref outputs "out"))
+                            (arocc (string-append out "/bin/arocc"))
+                            (wrapped-file (string-append (dirname arocc) "/." (basename arocc) "-real"))
+                            (sh (search-input-file inputs "/bin/sh")))
+                       (rename-file arocc wrapped-file)
+                       (call-with-output-file arocc
+                         (lambda (port)
+                           (format port
+                                   "#!~a~%exec -a \"${0##*/}\" \"~a\" -I\"${C_INCLUDE_PATH/:/ -I}\" -L\"${LIBRARY_PATH/:/ -L}\" \"$@\"~%"
+                                   sh
+                                   (canonicalize-path wrapped-file))))
+                       (chmod arocc #o755)))))))
+      (search-paths
+       (list $C_INCLUDE_PATH $LIBRARY_PATH))
+      (native-search-paths search-paths)
+      (inputs (list (force gcc-toolchain*)
+                    bash-minimal))
+      (home-page "https://github.com/Vexu/arocc")
+      (synopsis "A C compiler written in Zig")
+      (description "Aro is a C compiler written in Zig with a complete implementation of multiple C standards.")
+      (license expat))))
+
+(define-public zig-translate-c
+  (package
+    (name "zig-translate-c")
+    (version "1.0.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://codeberg.org/ziglang/translate-c")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0hjzgskrxzqy1c3smg2iqbd7834g9s2nckzswnl4ll5qy6xpgmmm"))))
+    (build-system zig-build-system)
+    (arguments (list #:zig zig-0.16))
+    (propagated-inputs (list zig-arocc))
+    (home-page "https://codeberg.org/ziglang/translate-c")
+    (synopsis "A Zig library for translating C code into Zig code")
+    (description "translate-c is a Zig library maintained by Zig Software Foundation that allows to translate C code into Zig. It is intended to replace built-in implementations of this functionality.")
+    (license expat)))
+
+
+(define-public river-0.4
+  (package
+    (name "river")
+    (version "0.4.5")
+    (source
+     (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://codeberg.org/river/river")
-             (commit commit)))
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1dbxhff773pl4603gg1b39mf9lkhpil93mxsw0fdlgamiwjqnr8h"))
-       (file-name (git-file-name name version))))
-     (build-system zig-build-system)
-     (arguments
-      (list #:zig zig-0.15
-            #:install-source? #f
-            #:zig-release-type "safe"
-            #:zig-build-flags
-            #~(list "-Dxwayland")
-            #:phases
-            #~(modify-phases %standard-phases
-                             (add-after 'unpack 'fix-path
-                                        (lambda _
-                                          (substitute* "build.zig"
-                                                       (("/bin/sh") (which "sh")))))
-                             (add-after 'unpack 'prepare-build.zig.zon
-                                        (lambda _
-                                          (substitute* "build.zig.zon"
-                                                       (("\\.pixman") ".@\"zig-pixman\"")
-                                                       (("\\.wayland") ".@\"zig-wayland\"")
-                                                       (("\\.wlroots") ".@\"zig-wlroots\"")
-                                                       (("\\.xkbcommon") ".@\"zig-xkbcommon\""))))
-                             (add-before 'build 'revert-build.zig.zon
-                                         (lambda _
-                                           (substitute* "build.zig.zon"
-                                                        (("\\.@\"zig-pixman\"") ".pixman")
-                                                        (("\\.@\"zig-wayland\"") ".wayland")
-                                                        (("\\.@\"zig-wlroots\"") ".wlroots")
-                                                        (("\\.@\"zig-xkbcommon\"") ".xkbcommon"))))
-                             (add-after 'install 'install-wayland-session
-                                        (lambda _
-                                          (let ((wayland-sessions
-                                                 (string-append #$output "/share/wayland-sessions")))
-                                            (mkdir-p wayland-sessions)
-                                            (install-file "contrib/river.desktop"
-                                                          wayland-sessions)))))))
-     (inputs
-      (list libevdev
-            zig-pixman-for-river-0.4
-            wayland-protocols
-            zig-wayland-for-river-0.4
-            zig-wlroots-for-river-0.4
-            zig-xkbcommon-for-river-0.4))
-     (native-inputs
-      (list pkg-config
-            scdoc))
-     (home-page "https://isaacfreund.com/software/river/")
-     (synopsis "Dynamic tiling Wayland compositor")
-     (description
-      "River is a dynamic tiling Wayland compositor with flexible
+        (base32 "123bl6n2lcjl1z7ibgq681077xisf1hhcb892a0iyyvzpyb410mb"))))
+    (build-system zig-build-system)
+    (arguments
+     (list #:zig zig-0.16
+           #:install-source? #f
+           #:zig-release-type "safe"
+           #:zig-build-flags
+           #~(list "-Dpie" "-Dxwayland"
+                   "--search-prefix" #$(or (this-package-input "libinput")
+                                           (this-package-input "libinput-minimal"))
+                   "--search-prefix" #$(this-package-input "eudev"))
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-path
+                 (lambda _
+                   (substitute* "build.zig"
+                     (("/bin/sh") (which "sh")))))
+               (add-after 'unpack 'prepare-build.zig.zon
+                 (lambda _
+                   (substitute* "build.zig.zon"
+                     (("\\.pixman") ".@\"zig-pixman\"")
+                     (("\\.translate_c") ".@\"zig-translate-c\"")
+                     (("\\.wayland") ".@\"zig-wayland\"")
+                     (("\\.wlroots") ".@\"zig-wlroots\"")
+                     (("\\.xkbcommon") ".@\"zig-xkbcommon\""))))
+               (add-before 'build 'revert-build.zig.zon
+                 (lambda _
+                   (substitute* "build.zig.zon"
+                     (("\\.@\"zig-pixman\"") ".pixman")
+                     (("\\.@\"zig-translate-c\"") ".translate_c")
+                     (("\\.@\"zig-wayland\"") ".wayland")
+                     (("\\.@\"zig-wlroots\"") ".wlroots")
+                     (("\\.@\"zig-xkbcommon\"") ".xkbcommon"))))
+               (add-after 'install 'install-wayland-session
+                 (lambda _
+                   (let ((wayland-sessions
+                          (string-append #$output "/share/wayland-sessions")))
+                     (mkdir-p wayland-sessions)
+                     (install-file "contrib/river.desktop"
+                                   wayland-sessions)))))))
+    (inputs
+     (list libevdev
+           eudev
+           zig-translate-c
+           zig-wayland-for-river-0.4
+           zig-wlroots-for-river-0.4
+           zig-xkbcommon-for-river-0.4
+           libinput-minimal))
+    (native-inputs
+     (list pkg-config
+           scdoc))
+    (home-page "https://isaacfreund.com/software/river/")
+    (synopsis "Dynamic tiling Wayland compositor")
+    (description
+     "River is a dynamic tiling Wayland compositor with flexible
 runtime configuration.  It can run nested in an X11/Wayland session or also
 directly from a tty using KMS/DRM.")
-     (license gpl3))))
+    (license gpl3)))
 
 
 (packages->manifest (list foot
