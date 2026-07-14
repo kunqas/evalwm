@@ -28,6 +28,9 @@ protocols:
 		guile $(WAYLAND_SCM_SCANNER) $$i > ./wayland-scm/protocols/$$(basename "$${i%.*}").scm ; \
 	done
 
+compile:
+	guild compile tinyrwm.scm
+
 run:
 	river -c ./tinyrwm.scm
 
