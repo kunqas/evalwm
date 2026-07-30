@@ -9,7 +9,7 @@ ifndef WAYLAND_SCM_SCANNER
 endif
 
 get-bindings:
-	git clone https://codeberg.org/shegeley/wayland-scm.git bindings
+	git clone --branch v0.0.8 https://codeberg.org/shegeley/wayland-scm.git bindings
 	# Make a guile scanner script
 	echo "#!/usr/bin/guile -s" > scanner.scm
 	echo "!#" >> scanner.scm
@@ -17,7 +17,7 @@ get-bindings:
 	cat bindings/scanner.scm >> scanner.scm
 	chmod +x scanner.scm
 
-	cd bindings; mv guile.Makefile Makefile; make build
+	cd bindings; mv guile.Makefile Makefile; sed -i 's/wlroot-0.19/wlroots-0.20/g'; make build
 
 	cp -RT bindings/wayland-scm/ wayland-scm/ 
 	rm -rf bindings
