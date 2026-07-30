@@ -43,8 +43,3 @@ tasks:
       cd tinyrwm/lua
       eval $(luarocks-5.4 path --bin)
       luarocks-5.4 --local make
-  - guile: |
-      cd tinyrwm/guile
-      make get-bindings
-      make protocols
-      make compile
