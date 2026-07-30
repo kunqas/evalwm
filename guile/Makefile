@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: © 2026 Tor-björn Claesson
 # SPDX-License-Identifier: 0BSD
 
+CC = gcc
+
 ifndef WAYLAND_SCM_SCANNER
 	WAYLAND_SCM_SCANNER := $(shell which wayland-scm-scanner 2>/dev/null)
 endif
@@ -17,9 +19,15 @@ get-bindings:
 	cat bindings/scanner.scm >> scanner.scm
 	chmod +x scanner.scm
 
-	cd bindings; mv guile.Makefile Makefile; sed -i 's/wlroot-0.19/wlroots-0.20/g'; make build
+	cd bindings; mv guile.Makefile Makefile; sed -i 's/wlroot-0.19/wlroots-0.20/g' Makefile; make build
+	cp -RT bindings/wayland-scm/ wayland-scm/
 
-	cp -RT bindings/wayland-scm/ wayland-scm/ 
+	cp bindings/ext/shm/guile-shm.scm wayland-scm/shm.scm
+	cd bindings/ext/shm; gcc $(shell pkg-config --cflags guile-3.0) -DGUILE -g -o ../../../wayland-scm-shm.so -shared -fPIC shm.c $(shell pkg-config --libs guile-3.0)
+
+	cp bindings/ext/socket/guile-socket.scm wayland-scm/socket.scm
+	cd bindings/ext/socket; gcc $(shell pkg-config --cflags guile-3.0) -DGUILE -g -o ../../../wayland-scm-socket.so -shared -fPIC socket.c $(shell pkg-config --libs guile-3.0)
+
 	rm -rf bindings
 
 protocols:
