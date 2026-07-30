@@ -1,5 +1,5 @@
 #!/usr/bin/env guile 
---r7rs -s
+--r7rs -s -L .
 !#
 
 ;;; SPDX-FileCopyrightText: © 2026 Tor-björn Claesson
