@@ -24,9 +24,11 @@ get-bindings:
 
 	cp bindings/ext/shm/guile-shm.scm wayland-scm/shm.scm
 	cd bindings/ext/shm; gcc $(shell pkg-config --cflags guile-3.0) -DGUILE -g -o ../../../wayland-scm-shm.so -shared -fPIC shm.c $(shell pkg-config --libs guile-3.0)
+	sed -i 's/wayland-scm-shm/.\/wayland-scm-shm/g' wayland-scm/shm.scm
 
 	cp bindings/ext/socket/guile-socket.scm wayland-scm/socket.scm
 	cd bindings/ext/socket; gcc $(shell pkg-config --cflags guile-3.0) -DGUILE -g -o ../../../wayland-scm-socket.so -shared -fPIC socket.c $(shell pkg-config --libs guile-3.0)
+	sed -i 's/wayland-scm-socket/.\/wayland-scm-socket/g' wayland-scm/socket.scm
 
 	rm -rf bindings
 
@@ -37,7 +39,7 @@ protocols:
 	done
 
 compile:
-	guild compile tinyrwm.scm -L ./
+	guild compile tinyrwm.scm -L ./ -x ./wayland-scm/
 
 run:
 	river -c ./tinyrwm.scm
@@ -46,3 +48,6 @@ clean:
 	if [ -f scanner.scm ]; then rm ./scanner.scm; fi
 	if [ -d bindings ]; then rm -rf ./bindings; fi
 	if [ -d wayland-scm ]; then rm -rf ./wayland-scm; fi
+	if [ -f wayland-scm-socket.so ]; then rm ./wayland-scm-socket.so; fi
+	if [ -f wayland-scm-shm.so ]; then rm ./wayland-scm-shm.so; fi
+
