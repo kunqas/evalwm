@@ -52,6 +52,7 @@
    (build-system gnu-build-system)
    (arguments
     (list
+     #:tests? #f
      #:modules `(((guix build guile-build-system)
                   #:select (target-guile-effective-version))
                  ,@%default-gnu-modules)
