@@ -1,13 +1,22 @@
-;;; This is modified from GNU Guix, and retains the GPL license,
-;;; SPDX-License-Identifier: GPL-3.0-or-later
-;;; SPDX-FileCopyrightText: Guix authors
-;;; <http://www.gnu.org/licenses/>
+;; evalwm — (then I'll add)
 
+;; Copyright © 2026 Tor-björn Claesson
+;; Copyright © 2026 kunqa <kunqa@disroot.org>
 
-;;; There are pull requests to add these to guix
-;;; guile-wayland-scm: https://codeberg.org/guix/guix/pulls/7598/
-;;; river 0.4: https://codeberg.org/guix/guix/pulls/7292
-;;; this file will be simplified when these are merged.
+;; This file is part of evalwm.
+
+;; evalwm is free software: you can redistribute it and/or modify it
+;; under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; evalwm is distributed in the hope that it will be useful, but WITHOUT
+;; ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+;; or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+;; License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with evalwm.  If not, see <https://www.gnu.org/licenses/>.
 
 (use-modules (gnu packages autotools)
              (gnu packages bash)
@@ -27,7 +36,6 @@
              (gnu packages xml)
              (gnu packages xorg)
              (gnu packages zig)
-                                        ;             (gnu packages zig-xyz)
              (guix build-system gnu)
              (guix build-system meson)
              (guix build-system zig)
