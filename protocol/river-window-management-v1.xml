@@ -319,7 +319,7 @@
     </request>
   </interface>
 
-  <interface name="river_window_v1" version="4">
+  <interface name="river_window_v1" version="5">
     <description summary="a logical window">
       This represents a logical window. For example, a window may correspond to
       an xdg_toplevel or Xwayland window.
@@ -1116,6 +1116,12 @@
       <arg name="max_width" type="int" summary="maximum width"/>
       <arg name="max_height" type="int" summary="maximum height"/>
     </request>
+    <event name="capture_sessions" since="5">
+      <description summary="window screen capture sessions">
+        Number of active screen capture sessions for this window.
+      </description>
+      <arg name="count" type="uint" summary="count of screen capture sessions"/>
+    </event>
   </interface>
 
   <interface name="river_decoration_v1" version="4">
@@ -1308,7 +1314,7 @@
     </request>
   </interface>
 
-  <interface name="river_output_v1" version="4">
+  <interface name="river_output_v1" version="5">
     <description summary="a logical output">
       An area in the compositor's logical coordinate space that should be
       treated as a single output for window management purposes. This area may
@@ -1409,6 +1415,15 @@
       <arg name="height" type="int" summary="output height"/>
     </event>
 
+
+    <event name="capture_sessions" since="5">
+      <description summary="output screen capture sessions">
+        This event informs the window manager of the number of active screen
+        capture sessions for the output.
+      </description>
+      <arg name="count" type="uint"
+        summary="count of screen capture sessions"/>
+    </event>
     <enum name="error" since="4">
       <entry name="invalid_presentation_mode" value="0" since="4"
         summary="invalid presentation mode enum value"/>
