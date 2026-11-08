@@ -19,20 +19,32 @@
 # along with evalwm.  If not, see <https://www.gnu.org/licenses/>.
 
 
+
 WAYLAND_SCM_SCANNER ?= wayland-scm-scanner
 
+.PHONY: all protocols compile run clean
+
+all: protocols
+
 protocols:
-	export GUILE_AUTO_COMPILE=0
-	mkdir -p ./wayland-scm/protocols
-	for i in ./protocol/* ; do \
-		wayland-scm-scanner $$i > ./wayland-scm/protocols/$$(basename "$${i%.*}").scm ; \
+	@mkdir -p ./wayland-scm/protocols
+	@set -eu; \
+	export GUILE_AUTO_COMPILE=0; \
+	for i in ./protocol/*.xml; do \
+		[ -f "$$i" ] || continue; \
+		name=$$(basename "$${i%.xml}"); \
+		echo "Generating $$name.scm"; \
+		$(WAYLAND_SCM_SCANNER) "$$i" > "./wayland-scm/protocols/$$name.scm.tmp"; \
+		mv "./wayland-scm/protocols/$$name.scm.tmp" "./wayland-scm/protocols/$$name.scm"; \
 	done
 
-compile:
-	guild compile tinyrwm.scm -L ./ -x ./wayland-scm/
+compile: protocols
+	GUILE_AUTO_COMPILE=0 guild compile -L . evalwm.scm
 
-run:
-	river -c ./evalwm.scm
+run: protocols
+	GUILE_AUTO_COMPILE=0 river -c ./evalwm.scm
 
 clean:
 	rm -rf ./wayland-scm/protocols
+	rm -f ./evalwm.go
+

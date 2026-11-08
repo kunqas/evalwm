@@ -19,6 +19,7 @@
 ;; along with evalwm.  If not, see <https://www.gnu.org/licenses/>.
 
 (use-modules (gnu packages autotools)
+             (gnu packages base)
              (gnu packages bash)
              (gnu packages bison)
              (gnu packages documentation)
@@ -35,6 +36,7 @@
              (gnu packages xdisorg)
              (gnu packages xml)
              (gnu packages xorg)
+             (gnu packages zig-xyz)
              (guix build-system gnu)
              (guix git-download)
              (guix licenses)
@@ -137,6 +139,6 @@ client bindings for Wayland.")
                           guile-wayland-scm
                           guile-wayland-scm-shm
                           guile-wayland-scm-socket
-                          make
+                          gnu-make
                           river))
 
